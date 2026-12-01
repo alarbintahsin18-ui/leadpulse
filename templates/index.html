@@ -98,8 +98,28 @@
  <div class="w-full max-w-full px-3 sm:px-4 lg:px-6 min-h-[60px] py-1.5 flex items-center justify-between gap-3">
  <!-- Brand Logo (Premium Leadzio Emblem) -->
  <div class="flex items-center space-x-2.5 shrink-0 select-none">
- <div id="navbarBrandIcon" class="w-9 h-9 rounded-xl overflow-hidden border border-emerald-500/30 shadow-lg shadow-emerald-500/20 shrink-0 bg-[#0A0F18]">
-   <img src="/static/img/leadzio_logo_icon.svg" class="w-full h-full object-cover" alt="Leadzio" />
+ <div id="navbarBrandIcon" class="w-9 h-9 rounded-xl overflow-hidden border border-emerald-500/35 shadow-lg shadow-emerald-500/20 shrink-0 bg-[#0A0F18] flex items-center justify-center">
+   <svg class="w-full h-full" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+     <defs>
+       <mask id="navCutMask">
+         <rect width="1024" height="1024" fill="white"/>
+         <polygon points="220,565 785,255 815,285 505,830 435,830 435,595 220,595" fill="black"/>
+         <polygon points="235,200 375,200 415,340 415,500 235,540" fill="black"/>
+       </mask>
+     </defs>
+     <rect width="1024" height="1024" fill="#0A0F18"/>
+     <g transform="translate(12, 12)">
+       <g mask="url(#navCutMask)">
+         <circle cx="485" cy="525" r="300" stroke="#18B884" stroke-width="58"/>
+         <circle cx="485" cy="525" r="185" stroke="#18B884" stroke-width="56"/>
+       </g>
+       <polygon points="256,220 318,220 376,278 376,472 256,528" fill="#F8FAFC"/>
+       <polygon points="256,568 376,568 376,668 480,668 446,784 256,784" fill="#F8FAFC"/>
+       <polygon points="508,784 568,668 632,668 746,784" fill="#F8FAFC"/>
+       <polygon points="296,536 742,292 528,510" fill="#23D69B"/>
+       <polygon points="528,510 742,292 492,742" fill="#0EA071"/>
+     </g>
+   </svg>
  </div>
  <img id="navbarBrandLogo" src="" class="hidden w-9 h-9 object-contain rounded-xl shrink-0" alt="Leadzio Logo" />
  <div>
