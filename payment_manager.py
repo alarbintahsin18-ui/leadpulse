@@ -245,12 +245,12 @@ def submit_payment(client_id, client_name, client_email, gateway, sender_number,
         gateway=gateway
     )
 
-    if code in ("already_used", "amount_mismatch", "sender_mismatch"):
-        return False, sync_msg, None
+    if not matched:
+        return False, sync_msg or "Invalid Transaction ID — Transaction ID did not match.", None
 
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     payment_id = f"PAY-{uuid.uuid4().hex[:8].upper()}"
-    status = "approved" if matched else "pending"
+    status = "approved"
 
     record = {
         "id": payment_id,

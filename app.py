@@ -1581,6 +1581,15 @@ def sms_sync_receive():
     message = str(data.get("message") or data.get("body") or data.get("text") or "")
     device = str(data.get("device") or data.get("device_name") or "Android Phone")
 
+    if data.get("ping") or "connection ping test" in message.lower():
+        cfg = sms_payment_sync._load_config()
+        ps = cfg.get("paysync") or sms_payment_sync.get_paysync_config()
+        ps["last_sync_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        ps["device_name"] = device
+        cfg["paysync"] = ps
+        sms_payment_sync._save_config(cfg)
+        return jsonify({"success": True, "message": "Ping OK! Phone connected to Leadzio PaySync."}), 200
+
     ok, msg, rec, auto_approved = sms_payment_sync.record_incoming_sms(
         sender_title=sender,
         message_text=message,

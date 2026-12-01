@@ -19,19 +19,37 @@ SMS_INBOX_FILE = cloud_store.resolve_local_path(os.path.join("data", "sms_inbox.
 
 
 def _load_config():
-    if not os.path.exists(CONFIG_FILE):
-        return {}
-    try:
-        with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
-        return {}
+    val = cloud_store.read_json("leadzio_paysync_cfg", CONFIG_FILE, default={}, force_refresh=True)
+    if isinstance(val, dict) and "paysync" in val:
+        return val
+    if isinstance(val, dict) and val.get("sync_key"):
+        return {"paysync": val}
+    if os.path.exists(CONFIG_FILE):
+        try:
+            with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {}
 
 
 def _save_config(cfg):
-    os.makedirs(os.path.dirname(os.path.abspath(CONFIG_FILE)), exist_ok=True)
-    with open(CONFIG_FILE, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, indent=2)
+    full = {}
+    if os.path.exists(CONFIG_FILE):
+        try:
+            with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+                full = json.load(f)
+        except Exception:
+            full = {}
+    full["paysync"] = cfg.get("paysync", cfg)
+    try:
+        os.makedirs(os.path.dirname(os.path.abspath(CONFIG_FILE)), exist_ok=True)
+        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
+            json.dump(full, f, indent=2)
+    except Exception:
+        pass
+    if cloud_store.has_cloud_db():
+        cloud_store.write_json("leadzio_paysync_cfg", CONFIG_FILE + ".cloud_cache", full["paysync"])
 
 
 def get_paysync_config():
@@ -97,12 +115,16 @@ def parse_bd_payment_sms(sender_title="", message_text=""):
     snd_low = (sender_title or "").lower()
     msg_low = msg.lower()
 
-    # Detect Gateway
+    # Detect Gateway (bKash, Nagad, Rocket, Upay)
     gateway = "unknown"
-    if "bkash" in snd_low or "trxid" in msg_low or "bkash" in msg_low:
+    if "bkash" in snd_low or "bkash" in msg_low or "trxid" in msg_low:
         gateway = "bkash"
-    elif "nagad" in snd_low or "txnid" in msg_low or "nagad" in msg_low:
+    elif "nagad" in snd_low or "nagad" in msg_low or "txnid" in msg_low:
         gateway = "nagad"
+    elif "rocket" in snd_low or "dbbl" in snd_low or "rocket" in msg_low:
+        gateway = "rocket"
+    elif "upay" in snd_low or "upay" in msg_low:
+        gateway = "upay"
 
     # Must be an incoming money received SMS (ignore outgoing Send Money / Cash Out)
     is_incoming = any(k in msg_low for k in [
@@ -252,4 +274,4 @@ def verify_and_claim_sms(trx_id, expected_amount, sender_number="", gateway=""):
             save_sms_inbox(inbox)
             return True, "verified", f"Instant SMS Verified! Tk {int(sms_amt)} received via {rec.get('gateway', 'bKash/Nagad').upper()}.{note_extra}", rec
 
-    return False, "not_found", "Payment submitted! Waiting for live SMS confirmation from mobile (auto-activates within seconds once received).", None
+    return False, "not_found", "Invalid Transaction ID — Transaction ID did not match any received payment SMS. Please check your TrxID and try again.", None
