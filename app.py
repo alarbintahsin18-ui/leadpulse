@@ -1664,27 +1664,8 @@ def get_public_site_config():
         "lock_sales_nav": bool(st.get("lock_sales_nav", True)),
         "lock_verifier": bool(st.get("lock_verifier", True)),
         "lock_outreach": bool(st.get("lock_outreach", True)),
-        "announcement_text": st.get("announcement_text", ""),
-        "smtp_email": st.get("smtp_email", "support.leadzio@gmail.com"),
-        "smtp_app_password_set": bool(st.get("smtp_app_password") or os.environ.get("SMTP_APP_PASSWORD"))
+        "announcement_text": st.get("announcement_text", "")
     })
-
-@app.route("/api/admin/settings/test-email", methods=["POST"])
-def admin_test_email_route():
-    cid = get_request_client_id()
-    if cid not in ("admin", "superadmin", ""):
-        return jsonify({"success": False, "message": "Unauthorized"}), 403
-    data = request.json or {}
-    to_email = (data.get("to_email") or "support.leadzio@gmail.com").strip()
-    import email_notifier
-    html = email_notifier._render_html_shell(
-        badge_text="SMTP VERIFIED",
-        headline="Leadzio Email System Is Working!",
-        body_html="<p>Your Gmail SMTP notification system is connected. New signups and plan activations will automatically receive branded HTML emails.</p>",
-        cta_text="Open Leadzio"
-    )
-    ok, msg = email_notifier.send_html_email(to_email, "Leadzio AI — Test Email Successful!", html, async_send=False)
-    return jsonify({"success": ok, "message": msg})
     resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     return resp
 
@@ -1781,6 +1762,8 @@ def admin_all_settings():
         "smtp_email": st.get("smtp_email", "support.leadzio@gmail.com"),
         "smtp_app_password_set": bool(st.get("smtp_app_password") or os.environ.get("SMTP_APP_PASSWORD"))
     })
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return resp
 
 @app.route("/api/admin/settings/test-email", methods=["POST"])
 def admin_test_email_route():
@@ -1798,8 +1781,6 @@ def admin_test_email_route():
     )
     ok, msg = email_notifier.send_html_email(to_email, "Leadzio AI — Test Email Successful!", html, async_send=False)
     return jsonify({"success": ok, "message": msg})
-    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-    return resp
 
 @app.route("/health", methods=["GET"])
 def health_check():
