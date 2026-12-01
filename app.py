@@ -1021,8 +1021,8 @@ def payment_submit_route():
     )
     
     if ok and rec and rec.get("status") == "approved":
-        # Upgrade client to PREMIUM and credit balance immediately on live SMS match
-        client_manager.activate_paid_status(cid, plan="premium", add_credits=pkg["credits"])
+        # Upgrade client to PREMIUM and credit balance immediately on live SMS match (idempotent by trx_id)
+        client_manager.activate_paid_status(cid, plan="premium", add_credits=pkg["credits"], payment_ref=trx_id)
         try:
             import email_notifier
             email_notifier.send_service_activated_email(
@@ -1247,47 +1247,43 @@ def payment_uddoktapay_verify():
     ok, msg, payload = uddoktapay_gateway.verify_uddoktapay_invoice(invoice_id)
     if ok:
         cid = payload.get("client_id")
-        pkg_id = payload.get("package_id")
-        trx_id = payload.get("trx_id")
-        pkg = payment_manager.PACKAGES.get(pkg_id, payment_manager.PACKAGES.get("starter_500"))
-        credits_to_add = pkg.get("credits", 500) if pkg else 500
+        pkg_id = payload.get("package_id") or "starter_500"
+        trx_id = (payload.get("trx_id") or invoice_id).strip().upper()
+        live_pkgs = payment_manager.get_live_packages()
+        pkg = live_pkgs.get(pkg_id, live_pkgs.get("starter_500"))
+        credits_to_add = int(pkg.get("credits", 500)) if pkg else 500
 
-        # Check if already processed
-        payments = payment_manager.load_payments()
-        existing = next((p for p in payments if p.get("trx_id") == trx_id or p.get("invoice_id") == invoice_id), None)
-        if existing and existing.get("status") == "approved":
+        if not cid:
+            return jsonify({"success": False, "message": "Client ID missing in payment metadata."}), 400
+
+        cl = client_manager.get_client(cid)
+        newly_approved, pay_msg, rec, already_processed = payment_manager.record_and_approve_gateway_payment(
+            client_id=cid,
+            client_name=cl.get("name", "UddoktaPay Client") if cl else "UddoktaPay Client",
+            client_email=cl.get("email", "") if cl else "",
+            gateway="uddoktapay",
+            sender_number=payload.get("sender_number", "Automated Checkout"),
+            trx_id=trx_id,
+            invoice_id=invoice_id,
+            package_id=pkg_id,
+            amount_bdt=payload.get("amount", 0)
+        )
+        if already_processed or not newly_approved:
             return jsonify({
                 "success": True,
                 "message": "Payment already verified and credited.",
-                "credits_added": credits_to_add
+                "credits_added": 0,
+                "already_processed": True
             })
 
-        if cid:
-            client_manager.activate_paid_status(cid, plan="premium", add_credits=credits_to_add)
-            cl = client_manager.get_client(cid)
-            payment_manager.submit_payment(
-                client_id=cid,
-                client_name=cl.get("name", "UddoktaPay Client") if cl else "UddoktaPay Client",
-                client_email=cl.get("email", "") if cl else "",
-                gateway="uddoktapay",
-                sender_number=payload.get("sender_number", "Automated Checkout"),
-                trx_id=trx_id,
-                package_id=pkg_id or "starter_500"
-            )
-            # Auto-approve
-            payments = payment_manager.load_payments()
-            for p in payments:
-                if p.get("trx_id") == trx_id:
-                    p["status"] = "approved"
-                    p["invoice_id"] = invoice_id
-                    p["verified_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            payment_manager.save_payments(payments)
-
-            return jsonify({
-                "success": True,
-                "message": "Payment verified successfully via UddoktaPay!",
-                "credits_added": credits_to_add
-            })
+        credited, _ = client_manager.activate_paid_status(
+            cid, plan="premium", add_credits=credits_to_add, payment_ref=trx_id or invoice_id
+        )
+        return jsonify({
+            "success": True,
+            "message": "Payment verified successfully via UddoktaPay!" if credited else "Payment already verified and credited.",
+            "credits_added": credits_to_add if credited else 0
+        })
     return jsonify({"success": False, "message": msg}), 400
 
 @app.route("/api/admin/settings/uddoktapay", methods=["GET", "POST"])
@@ -1325,21 +1321,30 @@ def payment_uddoktapay_webhook():
 
     if ok:
         cid = payload.get("client_id")
-        pkg_id = payload.get("package_id")
-        trx_id = payload.get("trx_id")
-        pkg = payment_manager.PACKAGES.get(pkg_id, payment_manager.PACKAGES["starter_500"])
+        pkg_id = payload.get("package_id") or "starter_500"
+        trx_id = (payload.get("trx_id") or "").strip().upper()
+        invoice_id = (data.get("invoice_id") or "").strip()
+        live_pkgs = payment_manager.get_live_packages()
+        pkg = live_pkgs.get(pkg_id, live_pkgs.get("starter_500"))
+        credits_to_add = int(pkg.get("credits", 500)) if pkg else 500
 
         if cid:
-            client_manager.activate_paid_status(cid, plan="premium", add_credits=pkg["credits"])
-            payment_manager.submit_payment(
+            cl = client_manager.get_client(cid)
+            newly_approved, _, _, already_processed = payment_manager.record_and_approve_gateway_payment(
                 client_id=cid,
-                client_name="UddoktaPay User",
-                client_email="",
+                client_name=cl.get("name", "UddoktaPay User") if cl else "UddoktaPay User",
+                client_email=cl.get("email", "") if cl else "",
                 gateway="uddoktapay",
                 sender_number=payload.get("sender_number", "Automated"),
-                trx_id=trx_id,
-                package_id=pkg_id
+                trx_id=trx_id or invoice_id,
+                invoice_id=invoice_id,
+                package_id=pkg_id,
+                amount_bdt=payload.get("amount", 0)
             )
+            if newly_approved and not already_processed:
+                client_manager.activate_paid_status(
+                    cid, plan="premium", add_credits=credits_to_add, payment_ref=trx_id or invoice_id
+                )
         return jsonify({"status": True, "message": "Processed successfully"}), 200
 
     return jsonify({"status": False, "message": msg}), 400

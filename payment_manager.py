@@ -230,10 +230,12 @@ def submit_payment(client_id, client_name, client_email, gateway, sender_number,
     trx_clean = trx_id.strip().upper()
     sender_clean = sender_number.strip()
     
-    # Prevent duplicate TrxID reuse
+    # Prevent duplicate TrxID reuse (both approved and pending)
     for p in payments:
-        if p.get("trx_id") == trx_clean and p.get("status") == "approved":
-            return False, "This Transaction ID has already been used and approved.", None
+        if p.get("trx_id") == trx_clean and p.get("status") in ("approved", "pending"):
+            if p.get("status") == "approved":
+                return False, "This Transaction ID has already been used and approved.", None
+            return False, "This Transaction ID is already submitted and pending verification.", None
 
     # Live Mobile SMS Verification via Leadzio PaySync
     matched, code, sync_msg, sms_rec = sms_payment_sync.verify_and_claim_sms(
@@ -276,6 +278,56 @@ def submit_payment(client_id, client_name, client_email, gateway, sender_number,
     if matched:
         return True, f"🎉 {sync_msg} {pkg['credits']} Credits added & PRO features unlocked!", record
     return True, sync_msg, record
+
+
+def record_and_approve_gateway_payment(client_id, client_name, client_email, gateway, sender_number, trx_id, invoice_id="", package_id="starter_500", amount_bdt=0):
+    """
+    Idempotently records and approves a verified gateway payment (e.g., UddoktaPay).
+    Returns: (newly_approved: bool, message: str, record: dict | None, already_processed: bool)
+    """
+    payments = load_payments()
+    trx_clean = (trx_id or "").strip().upper()
+    inv_clean = (invoice_id or "").strip()
+
+    for p in payments:
+        same_trx = bool(trx_clean and (p.get("trx_id") or "").strip().upper() == trx_clean)
+        same_inv = bool(inv_clean and (p.get("invoice_id") or "").strip() == inv_clean)
+        if same_trx or same_inv:
+            if p.get("status") == "approved":
+                return False, "Payment already verified and credited.", p, True
+            # Upgrade existing pending gateway record once
+            p["status"] = "approved"
+            if inv_clean:
+                p["invoice_id"] = inv_clean
+            p["verified_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            p["verification_method"] = f"{gateway.title()} API Verified"
+            save_payments(payments)
+            return True, "Payment verified successfully!", p, False
+
+    live_pkgs = get_live_packages()
+    pkg = live_pkgs.get(package_id) or live_pkgs.get("starter_500") or PACKAGES["starter_500"]
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    record = {
+        "id": f"PAY-{uuid.uuid4().hex[:8].upper()}",
+        "client_id": client_id,
+        "client_name": client_name or "Client",
+        "client_email": client_email or "",
+        "gateway": gateway,
+        "sender_number": (sender_number or "Automated Checkout").strip(),
+        "trx_id": trx_clean or inv_clean,
+        "invoice_id": inv_clean,
+        "package_id": pkg["id"],
+        "package_name": pkg["name"],
+        "amount_bdt": float(amount_bdt or pkg.get("price_bdt", 0)),
+        "credits": int(pkg.get("credits", 500)),
+        "status": "approved",
+        "verification_method": f"{gateway.title()} API Verified",
+        "created_at": now_str,
+        "verified_at": now_str
+    }
+    payments.insert(0, record)
+    save_payments(payments)
+    return True, "Payment verified successfully!", record, False
 
 def get_payment_stats():
     payments = load_payments()

@@ -91,8 +91,8 @@ def get_default_clients_data():
         ]
     }
 
-def load_clients_data():
-    data = cloud_store.read_json("leadzio_clients", CLIENTS_FILE, default=None)
+def load_clients_data(force_refresh=True):
+    data = cloud_store.read_json("leadzio_clients", CLIENTS_FILE, default=None, force_refresh=force_refresh)
     if not isinstance(data, dict) or "clients" not in data:
         data = get_default_clients_data()
         save_clients_data(data)
@@ -576,11 +576,19 @@ def is_client_paid(client_id):
             return bool(c.get("is_paid", False) or c.get("plan") in ("premium", "pro", "agency"))
     return False
 
-def activate_paid_status(client_id, plan="premium", add_credits=0):
-    data = load_clients_data()
+def activate_paid_status(client_id, plan="premium", add_credits=0, payment_ref=""):
+    data = load_clients_data(force_refresh=True)
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    ref_clean = (payment_ref or "").strip().upper()
     for c in data.get("clients", []):
         if c.get("id") == client_id:
+            if ref_clean:
+                processed = c.setdefault("processed_payment_refs", [])
+                if ref_clean in processed:
+                    return False, c
+                processed.append(ref_clean)
+                if len(processed) > 100:
+                    c["processed_payment_refs"] = processed[-100:]
             c["is_paid"] = True
             c["plan"] = plan
             if add_credits > 0:

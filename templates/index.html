@@ -7641,7 +7641,7 @@ function openSalesNavOutreachLead(idx) {
  let cl = allClientsList.find(c => c.id === activeClientId);
  if (!cl) {
  try {
- const saved = localStorage.getItem('tsh_client_info');
+ const saved = localStorage.getItem('tsh_client_data') || localStorage.getItem('tsh_client_info');
  if (saved) cl = JSON.parse(saved);
  } catch(e) {}
  }
@@ -7663,6 +7663,17 @@ function openSalesNavOutreachLead(idx) {
  const d = await res.json();
  if (d.success && d.client) {
  const c = d.client;
+ window.activeClient = c;
+ if (Array.isArray(allClientsList)) {
+   const idx = allClientsList.findIndex(x => x.id === c.id);
+   if (idx >= 0) allClientsList[idx] = { ...allClientsList[idx], ...c };
+   else allClientsList = [c];
+ }
+ try {
+   localStorage.setItem('tsh_client_data', JSON.stringify(c));
+   localStorage.setItem('tsh_client_info', JSON.stringify(c));
+ } catch(e) {}
+ if (typeof updateTopCreditBadge === 'function') updateTopCreditBadge();
  const titleEl = document.getElementById('myAccountCompanyTitle');
  if (titleEl) titleEl.innerText = `${c.company || c.name}`;
  const subEl = document.getElementById('myAccountEmailSub');
