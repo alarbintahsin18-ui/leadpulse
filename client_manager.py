@@ -275,6 +275,35 @@ def delete_client(client_id):
     save_clients_data(data)
     return True, "Client deleted successfully"
 
+def toggle_client_status(client_id):
+    data = load_clients_data()
+    clients = data.get("clients", [])
+    for c in clients:
+        if c.get("id") == client_id:
+            cur = c.get("status", "active")
+            new_st = "suspended" if cur == "active" else "active"
+            c["status"] = new_st
+            save_clients_data(data)
+            return True, new_st, f"Client '{c.get('company') or c.get('name')}' is now {new_st.upper()}."
+    return False, "active", "Client not found."
+
+def update_client_profile(client_id, name=None, company=None, email=None, notes=None):
+    data = load_clients_data()
+    clients = data.get("clients", [])
+    for c in clients:
+        if c.get("id") == client_id:
+            if name is not None and str(name).strip():
+                c["name"] = str(name).strip()
+            if company is not None:
+                c["company"] = str(company).strip() or c.get("name", "")
+            if email is not None and str(email).strip():
+                c["email"] = str(email).strip().lower()
+            if notes is not None:
+                c["notes"] = str(notes).strip()
+            save_clients_data(data)
+            return True, c, "Client profile updated successfully."
+    return False, None, "Client not found."
+
 def get_credit_transactions(client_id=None, limit=50):
     data = load_clients_data()
     txs = data.get("transactions", [])

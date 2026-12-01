@@ -1085,6 +1085,32 @@ def admin_toggle_paid_route():
     ok, is_paid, msg = client_manager.toggle_client_paid_status(client_id)
     return jsonify({"success": ok, "is_paid": is_paid, "message": msg})
 
+@app.route("/api/admin/client/toggle-status", methods=["POST"])
+def admin_toggle_status_route():
+    cid = get_request_client_id()
+    if cid not in ("admin", "superadmin", ""):
+        return jsonify({"success": False, "message": "Unauthorized"}), 403
+    data = request.json or {}
+    client_id = (data.get("client_id") or "").strip()
+    ok, new_status, msg = client_manager.toggle_client_status(client_id)
+    return jsonify({"success": ok, "status": new_status, "message": msg})
+
+@app.route("/api/admin/client/update", methods=["POST"])
+def admin_update_client_route():
+    cid = get_request_client_id()
+    if cid not in ("admin", "superadmin", ""):
+        return jsonify({"success": False, "message": "Unauthorized"}), 403
+    data = request.json or {}
+    client_id = (data.get("client_id") or "").strip()
+    ok, cl, msg = client_manager.update_client_profile(
+        client_id,
+        name=data.get("name"),
+        company=data.get("company"),
+        email=data.get("email"),
+        notes=data.get("notes")
+    )
+    return jsonify({"success": ok, "client": cl, "message": msg})
+
 # ══════════════════════════════════════════════════════════════════
 # UDDOKTAPAY AUTOMATED PAYMENT GATEWAY (BKASH, NAGAD, ROCKET)
 # ══════════════════════════════════════════════════════════════════
