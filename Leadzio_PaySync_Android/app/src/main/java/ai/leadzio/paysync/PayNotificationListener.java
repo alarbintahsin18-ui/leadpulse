@@ -25,7 +25,7 @@ public class PayNotificationListener extends NotificationListenerService {
 
         boolean fromWalletApp = pkg.contains("bkash") || pkg.contains("nagad")
                 || pkg.contains("rocket") || pkg.contains("dbbl") || pkg.contains("upay")
-                || pkg.contains("messaging") || pkg.contains("mms");
+                || pkg.contains("binance") || pkg.contains("messaging") || pkg.contains("mms");
 
         if (fromWalletApp && PaySyncUploader.isPaymentMessage(getApplicationContext(), title, body)) {
             PaySyncUploader.uploadAsync(getApplicationContext(), "PushNotify", title, body);

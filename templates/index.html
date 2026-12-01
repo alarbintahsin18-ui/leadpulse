@@ -1843,8 +1843,8 @@
       </div>
     </div>
 
-    <!-- Personal bKash & Nagad QR Code Uploader -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <!-- Personal bKash, Nagad & Binance QR Code Uploader -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
       <div class="bg-gray-950/80 border border-pink-500/25 rounded-2xl p-3.5 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
           <img src="/static/img/bkash_logo.png" class="w-8 h-8 rounded-lg object-contain" alt="bKash" />
@@ -1869,6 +1869,21 @@
         <label class="px-3 py-1.5 rounded-xl bg-[#F7931E] hover:bg-orange-500 text-white text-[11px] font-bold cursor-pointer transition shrink-0">
           <i class="fa-solid fa-upload mr-1"></i> Upload QR
           <input type="file" accept="image/*" class="hidden" onchange="uploadPaymentQrFile('nagad', this)" />
+        </label>
+      </div>
+      <div class="bg-gray-950/80 border border-amber-500/25 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+            <i class="fa-solid fa-coins text-sm"></i>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-white">Binance Pay QR Code</div>
+            <div id="adminBinanceQrStatus" class="text-[10px] text-gray-400">Upload Binance Pay / USDT QR</div>
+          </div>
+        </div>
+        <label class="px-3 py-1.5 rounded-xl bg-[#F0B90B] hover:bg-amber-400 text-black text-[11px] font-bold cursor-pointer transition shrink-0">
+          <i class="fa-solid fa-upload mr-1"></i> Upload QR
+          <input type="file" accept="image/*" class="hidden" onchange="uploadPaymentQrFile('binance', this)" />
         </label>
       </div>
     </div>
@@ -8580,12 +8595,15 @@ async function loadAgencyBranding() {
       }
       window.paymentQrUrls = {
         bkash: d.bkash_qr || '',
-        nagad: d.nagad_qr || ''
+        nagad: d.nagad_qr || '',
+        binance: d.binance_qr || ''
       };
       const bQrSt = document.getElementById('adminBkashQrStatus');
       if (bQrSt && d.bkash_qr) bQrSt.innerHTML = '<span class="text-emerald-400 font-bold">✓ QR Uploaded & Active</span>';
       const nQrSt = document.getElementById('adminNagadQrStatus');
       if (nQrSt && d.nagad_qr) nQrSt.innerHTML = '<span class="text-emerald-400 font-bold">✓ QR Uploaded & Active</span>';
+      const binQrSt = document.getElementById('adminBinanceQrStatus');
+      if (binQrSt && d.binance_qr) binQrSt.innerHTML = '<span class="text-emerald-400 font-bold">✓ QR Uploaded & Active</span>';
       if (typeof updatePaymentQrDisplay === 'function') updatePaymentQrDisplay();
     if (typeof updateFeatureLockUI === 'function') updateFeatureLockUI();
     }
@@ -8774,8 +8792,10 @@ function updatePaymentQrDisplay(useStaticFallback = false) {
     qrUrl = (useStaticFallback || !hasPrefilledQr)
       ? '/static/img/bkash_qr.png'
       : `/static/img/bkash_qr_${amt}.png`;
-  } else {
+  } else if (gw === 'nagad') {
     qrUrl = (window.paymentQrUrls && window.paymentQrUrls.nagad) ? window.paymentQrUrls.nagad : '';
+  } else {
+    qrUrl = (window.paymentQrUrls && window.paymentQrUrls.binance) ? window.paymentQrUrls.binance : '';
   }
 
   const img = document.getElementById('paymentQrImage');
@@ -8787,8 +8807,10 @@ function updatePaymentQrDisplay(useStaticFallback = false) {
       cap.innerHTML = (useStaticFallback || !hasPrefilledQr)
         ? `Scan with bKash App &bull; Send Money <b>BDT ${amt.toLocaleString()}</b> to ${bkashNum}`
         : `Scan with bKash App &bull; Auto-fills <b>BDT ${amt.toLocaleString()}</b> &bull; <button type="button" onclick="updatePaymentQrDisplay(true)" class="underline text-pink-600 cursor-pointer">Standard QR</button>`;
-    } else {
+    } else if (gw === 'nagad') {
       cap.innerHTML = `Nagad Personal &bull; Send Money <b>BDT ${amt.toLocaleString()}</b> to ${nagadNum}`;
+    } else {
+      cap.innerHTML = `Binance Pay / USDT &bull; Pay to <b>${cfg.binance_pay_id || 'Admin Binance ID'}</b>`;
     }
   }
   if (qrUrl && img && ph) {

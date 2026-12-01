@@ -1457,6 +1457,7 @@ def get_branding():
     static_img = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "img")
     bkash_qr = b.get("bkash_qr") or ("/static/img/bkash_qr.png" if os.path.exists(os.path.join(static_img, "bkash_qr.png")) else "")
     nagad_qr = b.get("nagad_qr") or ("/static/img/nagad_qr.png" if os.path.exists(os.path.join(static_img, "nagad_qr.png")) else "")
+    binance_qr = b.get("binance_qr") or ("/static/img/binance_qr.png" if os.path.exists(os.path.join(static_img, "binance_qr.png")) else "")
     return jsonify({
         "success": True,
         "brand_name": b.get("brand_name", "Leadzio AI"),
@@ -1464,19 +1465,20 @@ def get_branding():
         "support_contact": b.get("support_contact", "01820575753"),
         "custom_footer": b.get("custom_footer", "Leadzio AI Intelligence Pro &bull; Agency Operating System"),
         "bkash_qr": bkash_qr,
-        "nagad_qr": nagad_qr
+        "nagad_qr": nagad_qr,
+        "binance_qr": binance_qr
     })
 
 @app.route("/api/admin/paysync/upload-qr", methods=["POST"])
 def admin_upload_payment_qr():
-    """Saves uploaded bKash or Nagad Personal QR Code image cleanly."""
+    """Saves uploaded bKash, Nagad, or Binance QR Code image cleanly."""
     import base64 as _b64
     cid = get_request_client_id()
     if cid not in ("admin", "superadmin", ""):
         return jsonify({"success": False, "message": "Unauthorized"}), 403
     data = request.json or {}
     gw = (data.get("gateway") or "bkash").strip().lower()
-    if gw not in ("bkash", "nagad"):
+    if gw not in ("bkash", "nagad", "binance"):
         return jsonify({"success": False, "message": "Invalid gateway."}), 400
     img_data = (data.get("image_data") or "").strip()
     if not img_data:

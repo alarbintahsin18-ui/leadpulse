@@ -24,7 +24,8 @@ public class PaySyncUploader {
         boolean looksLikeMoney = combined.contains("trxid") || combined.contains("txnid")
                 || combined.contains("received tk") || combined.contains("money received")
                 || combined.contains("have received") || combined.contains("cash in")
-                || combined.contains("payment received") || combined.contains("credited");
+                || combined.contains("payment received") || combined.contains("credited")
+                || combined.contains("usdt") || combined.contains("binance");
         if (!looksLikeMoney) return false;
 
         SharedPreferences prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
