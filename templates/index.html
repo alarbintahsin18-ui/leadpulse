@@ -4758,13 +4758,23 @@ Body: {"query": "Dentist", "location": "Dhaka", "limit": 10}</pre>
  </button>
  </div>
  ` : `
- <div class="mt-1">
+ <div class="mt-1 flex items-center gap-1 flex-wrap">
  <button type="button" onclick="openPitchScriptModal(${idx})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500 hover:text-black transition cursor-pointer" title="AI WhatsApp &amp; Cold Call Script">
  <i class="fa-solid fa-wand-magic-sparkles text-[9px]"></i> Call Script
  </button>
+ <button type="button" onclick="generateShareableAudit(${idx})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500 hover:text-black transition cursor-pointer" title="Generate 1-Click Shareable Website Audit Report">
+ <i class="fa-solid fa-chart-simple text-[9px]"></i> Audit
+ </button>
  </div>
  `}
- ` : '<span class="text-gray-600">N/A</span>'}
+ ` : `
+ <span class="text-gray-600">N/A</span>
+ <div class="mt-1">
+ <button type="button" onclick="generateShareableAudit(${idx})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500 hover:text-black transition cursor-pointer" title="Generate 1-Click Shareable Website Audit Report">
+ <i class="fa-solid fa-chart-simple text-[9px]"></i> Audit
+ </button>
+ </div>
+ `}
  </td>
  <td class="py-3 px-4 text-gray-300 text-xs max-w-xs leading-tight">
  <div class="flex items-start gap-1.5" title="${item.address}">
@@ -4997,9 +5007,12 @@ function openSalesNavOutreachLead(idx) {
  </button>
  </div>
  ` : `
- <div class="mt-1">
+ <div class="mt-1 flex items-center gap-1 flex-wrap">
  <button type="button" onclick="openPitchScriptModal(${idx})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500 hover:text-black transition cursor-pointer" title="AI WhatsApp &amp; Cold Call Script">
  <i class="fa-solid fa-wand-magic-sparkles text-[9px]"></i> Call Script
+ </button>
+ <button type="button" onclick="generateShareableAudit(${idx})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500 hover:text-black transition cursor-pointer" title="Generate 1-Click Shareable Website Audit Report">
+ <i class="fa-solid fa-chart-simple text-[9px]"></i> Audit
  </button>
  </div>
  `}
