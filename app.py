@@ -997,10 +997,14 @@ def payment_submit_route():
     trx_id = data.get("trx_id", "").strip().upper()
     package_id = data.get("package_id", "starter_500").strip()
     
-    if not sender_number or len(sender_number) < 11:
-        return jsonify({"success": False, "message": "Please enter a valid 11-digit bKash/Nagad sender phone number."}), 400
+    if gateway == "binance":
+        if not sender_number or len(sender_number) < 4:
+            return jsonify({"success": False, "message": "Please enter your Binance Pay ID, UID, or Email."}), 400
+    else:
+        if not sender_number or len(sender_number) < 11:
+            return jsonify({"success": False, "message": "Please enter a valid 11-digit bKash/Nagad sender phone number."}), 400
     if not trx_id or len(trx_id) < 6:
-        return jsonify({"success": False, "message": "Please enter a valid Transaction ID (TrxID)."}), 400
+        return jsonify({"success": False, "message": "Please enter a valid Transaction / Order ID."}), 400
         
     live_pkgs = payment_manager.get_live_packages()
     pkg = live_pkgs.get(package_id, live_pkgs["starter_500"])
@@ -1669,6 +1673,7 @@ def get_public_site_config():
         "is_first_time_buyer": is_first_time_buyer,
         "bkash_number": st.get("bkash_number", "01820575753"),
         "nagad_number": st.get("nagad_number", "01820575753"),
+        "binance_pay_id": st.get("binance_pay_id", ""),
         "support_whatsapp": st.get("support_whatsapp", "01820575753"),
         "free_trial_credits": int(st.get("free_trial_credits", 250)),
         "free_batch_limit": int(st.get("free_batch_limit", 25)),
@@ -1700,7 +1705,7 @@ def admin_all_settings():
             st["packages"] = data["packages"]
 
         # 2. Payment Numbers & Support
-        for k in ["bkash_number", "nagad_number", "support_whatsapp", "announcement_text", "smtp_email", "smtp_app_password"]:
+        for k in ["bkash_number", "nagad_number", "binance_pay_id", "support_whatsapp", "announcement_text", "smtp_email", "smtp_app_password"]:
             if k in data:
                 st[k] = str(data[k]).strip()
 
@@ -1761,6 +1766,7 @@ def admin_all_settings():
         "promo_offer": payment_manager.get_live_offer(),
         "bkash_number": st.get("bkash_number", "01820575753"),
         "nagad_number": st.get("nagad_number", "01820575753"),
+        "binance_pay_id": st.get("binance_pay_id", ""),
         "support_whatsapp": st.get("support_whatsapp", "01820575753"),
         "bkash_enabled": bool(st.get("bkash_enabled", True)),
         "nagad_enabled": bool(st.get("nagad_enabled", True)),

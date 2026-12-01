@@ -2037,7 +2037,7 @@
     </div>
 
     <!-- 2. Payment Numbers & Limits -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-gray-800/80">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 border-t border-gray-800/80">
       <div>
         <label class="block text-xs font-bold text-pink-400 mb-1">bKash Personal Number</label>
         <input type="text" id="admBkashNumber" value="01820575753" class="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 text-xs text-white font-mono focus:border-pink-500 focus:outline-none">
@@ -2045,6 +2045,10 @@
       <div>
         <label class="block text-xs font-bold text-orange-400 mb-1">Nagad Personal Number</label>
         <input type="text" id="admNagadNumber" value="01820575753" class="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 text-xs text-white font-mono focus:border-orange-500 focus:outline-none">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-amber-400 mb-1">Binance Pay ID / USDT</label>
+        <input type="text" id="admBinancePayId" placeholder="Binance Pay ID or TRC20" class="w-full bg-gray-950 border border-gray-800 rounded-xl px-3 py-2 text-xs text-white font-mono focus:border-amber-500 focus:outline-none">
       </div>
       <div>
         <label class="block text-xs font-bold text-emerald-400 mb-1">WhatsApp / Helpline Number</label>
@@ -2893,17 +2897,21 @@
          <button type="button" onclick="applyCheckoutPromoCode()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs transition cursor-pointer shrink-0">Apply</button>
        </div>
 
-       <!-- 2-Column Clean Gateway Selector Cards -->
+       <!-- 3-Column Clean Gateway Selector Cards -->
        <div class="space-y-2">
          <div class="text-[11px] font-semibold text-gray-400">Choose Payment Wallet</div>
-         <div class="grid grid-cols-2 gap-2.5">
-           <button type="button" id="tabBkashBtn" onclick="switchPaymentGateway('bkash')" class="py-2.5 px-3 rounded-xl bg-[#E2136E] text-white flex items-center justify-center gap-2 transition cursor-pointer font-bold text-xs shadow-lg shadow-[#E2136E]/20">
+         <div class="grid grid-cols-3 gap-2">
+           <button type="button" id="tabBkashBtn" onclick="switchPaymentGateway('bkash')" class="py-2.5 px-2.5 rounded-xl bg-[#E2136E] text-white flex items-center justify-center gap-1.5 transition cursor-pointer font-bold text-xs shadow-lg shadow-[#E2136E]/20">
              <img src="/static/img/bkash_logo.png" class="w-5 h-5 rounded-md object-contain bg-white/10 p-0.5 shrink-0" alt="bKash" />
              <span>bKash</span>
            </button>
-           <button type="button" id="tabNagadBtn" onclick="switchPaymentGateway('nagad')" class="py-2.5 px-3 rounded-xl bg-gray-900 text-gray-400 hover:text-white border border-gray-800 flex items-center justify-center gap-2 transition cursor-pointer font-bold text-xs">
+           <button type="button" id="tabNagadBtn" onclick="switchPaymentGateway('nagad')" class="py-2.5 px-2.5 rounded-xl bg-gray-900 text-gray-400 hover:text-white border border-gray-800 flex items-center justify-center gap-1.5 transition cursor-pointer font-bold text-xs">
              <img src="/static/img/nagad_logo.png" class="w-5 h-5 rounded-md object-contain bg-white/10 p-0.5 shrink-0" alt="Nagad" />
              <span>Nagad</span>
+           </button>
+           <button type="button" id="tabBinanceBtn" onclick="switchPaymentGateway('binance')" class="py-2.5 px-2.5 rounded-xl bg-gray-900 text-gray-400 hover:text-white border border-gray-800 flex items-center justify-center gap-1.5 transition cursor-pointer font-bold text-xs">
+             <i class="fa-solid fa-coins text-amber-400 text-sm"></i>
+             <span>Binance</span>
            </button>
          </div>
        </div>
@@ -6819,25 +6827,43 @@ function openSalesNavOutreachLead(idx) {
  selectedGateway = gw;
  const bBtn = document.getElementById('tabBkashBtn');
  const nBtn = document.getElementById('tabNagadBtn');
+ const binBtn = document.getElementById('tabBinanceBtn');
  const lbl = document.getElementById('paymentGatewayLabel');
  const gwIcon = document.getElementById('activeGatewayIcon');
  const numEl = document.getElementById('paymentTargetNumber');
+ const senderInput = document.getElementById('paySenderNumber');
+ const trxInput = document.getElementById('payTrxId');
  const cfg = window.liveSiteConfig || {};
- const liveNum = gw === 'bkash' ? (cfg.bkash_number || '01820575753') : (cfg.nagad_number || '01820575753');
+ const liveNum = gw === 'bkash'
+   ? (cfg.bkash_number || '01820575753')
+   : (gw === 'nagad' ? (cfg.nagad_number || '01820575753') : (cfg.binance_pay_id || 'Set Binance ID in Admin'));
 
  if (numEl) numEl.innerText = liveNum;
  document.querySelectorAll('.checkout-live-number').forEach(el => el.innerText = liveNum);
 
+ const inactiveCls = "py-2.5 px-2.5 rounded-xl bg-gray-900 text-gray-400 hover:text-white border border-gray-800 flex items-center justify-center gap-1.5 transition cursor-pointer font-bold text-xs";
+ if (bBtn) bBtn.className = inactiveCls;
+ if (nBtn) nBtn.className = inactiveCls;
+ if (binBtn) binBtn.className = inactiveCls;
+
  if (gw === 'bkash') {
- if (bBtn) bBtn.className = "py-2.5 px-3 rounded-xl bg-[#E2136E] text-white flex items-center justify-center gap-2 transition cursor-pointer font-bold text-xs shadow-lg shadow-[#E2136E]/20";
- if (nBtn) nBtn.className = "py-2.5 px-3 rounded-xl bg-gray-900 text-gray-400 hover:text-white border border-gray-800 flex items-center justify-center gap-2 transition cursor-pointer font-bold text-xs";
- if (lbl) lbl.innerText = "bKash Personal (Send Money)";
- if (gwIcon) gwIcon.src = "/static/img/bkash_logo.png";
+   if (bBtn) bBtn.className = "py-2.5 px-2.5 rounded-xl bg-[#E2136E] text-white flex items-center justify-center gap-1.5 transition cursor-pointer font-bold text-xs shadow-lg shadow-[#E2136E]/20";
+   if (lbl) lbl.innerText = "bKash Personal (Send Money)";
+   if (gwIcon) { gwIcon.src = "/static/img/bkash_logo.png"; gwIcon.classList.remove('hidden'); }
+   if (senderInput) senderInput.placeholder = "017XXXXXXXX";
+   if (trxInput) trxInput.placeholder = "BKA7629810";
+ } else if (gw === 'nagad') {
+   if (nBtn) nBtn.className = "py-2.5 px-2.5 rounded-xl bg-[#F7931E] text-white flex items-center justify-center gap-1.5 transition cursor-pointer font-bold text-xs shadow-lg shadow-[#F7931E]/20";
+   if (lbl) lbl.innerText = "Nagad Personal (Send Money)";
+   if (gwIcon) { gwIcon.src = "/static/img/nagad_logo.png"; gwIcon.classList.remove('hidden'); }
+   if (senderInput) senderInput.placeholder = "018XXXXXXXX";
+   if (trxInput) trxInput.placeholder = "72AB91CD";
  } else {
- if (nBtn) nBtn.className = "py-2.5 px-3 rounded-xl bg-[#F7931E] text-white flex items-center justify-center gap-2 transition cursor-pointer font-bold text-xs shadow-lg shadow-[#F7931E]/20";
- if (bBtn) bBtn.className = "py-2.5 px-3 rounded-xl bg-gray-900 text-gray-400 hover:text-white border border-gray-800 flex items-center justify-center gap-2 transition cursor-pointer font-bold text-xs";
- if (lbl) lbl.innerText = "Nagad Personal (Send Money)";
- if (gwIcon) gwIcon.src = "/static/img/nagad_logo.png";
+   if (binBtn) binBtn.className = "py-2.5 px-2.5 rounded-xl bg-[#F0B90B] text-black flex items-center justify-center gap-1.5 transition cursor-pointer font-bold text-xs shadow-lg shadow-amber-500/20";
+   if (lbl) lbl.innerText = "Binance Pay / USDT (Zero Fee)";
+   if (gwIcon) gwIcon.classList.add('hidden');
+   if (senderInput) senderInput.placeholder = "Binance UID / Email";
+   if (trxInput) trxInput.placeholder = "Binance Order ID / TxID";
  }
  if (typeof updatePaymentQrDisplay === 'function') updatePaymentQrDisplay();
  }
@@ -6986,13 +7012,18 @@ function openSalesNavOutreachLead(idx) {
  const trxId = document.getElementById('payTrxId').value.trim();
  const promoCode = (document.getElementById('checkoutPromoInput')?.value || '').trim().toUpperCase();
 
- if (!senderNum || senderNum.length < 11) {
- showToast("Please enter a valid 11-digit sender phone number.", "error");
- return;
+ if (selectedGateway === 'binance') {
+   if (!senderNum || senderNum.length < 4) {
+     showToast("Please enter your Binance UID, Pay ID, or Email.", "error");
+     return;
+   }
+ } else if (!senderNum || senderNum.length < 11) {
+   showToast("Please enter a valid 11-digit sender phone number.", "error");
+   return;
  }
  if (!trxId || trxId.length < 6) {
- showToast("Please enter a valid Transaction ID (TrxID).", "error");
- return;
+   showToast("Please enter a valid Transaction / Order ID.", "error");
+   return;
  }
 
  const btn = document.getElementById('btnSubmitPayment');
@@ -9079,6 +9110,7 @@ async function loadAdminMasterSettings() {
 
     setVal('admBkashNumber', d.bkash_number || '01820575753');
     setVal('admNagadNumber', d.nagad_number || '01820575753');
+    setVal('admBinancePayId', d.binance_pay_id || '');
     setVal('admSupportWhatsapp', d.support_whatsapp || '01820575753');
 
     setVal('admFreeTrialCredits', d.free_trial_credits ?? 250);
@@ -9167,6 +9199,7 @@ async function saveAdminMasterSettings() {
     },
     bkash_number: getVal('admBkashNumber') || '01820575753',
     nagad_number: getVal('admNagadNumber') || '01820575753',
+    binance_pay_id: getVal('admBinancePayId'),
     support_whatsapp: getVal('admSupportWhatsapp') || '01820575753',
     free_trial_credits: getNum('admFreeTrialCredits', 250),
     free_batch_limit: getNum('admFreeBatchLimit', 25),

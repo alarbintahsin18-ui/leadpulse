@@ -245,12 +245,12 @@ def submit_payment(client_id, client_name, client_email, gateway, sender_number,
         gateway=gateway
     )
 
-    if not matched:
+    if not matched and gateway != "binance":
         return False, sync_msg or "Invalid Transaction ID — Transaction ID did not match.", None
 
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     payment_id = f"PAY-{uuid.uuid4().hex[:8].upper()}"
-    status = "approved"
+    status = "approved" if matched else "pending"
 
     record = {
         "id": payment_id,
@@ -277,7 +277,7 @@ def submit_payment(client_id, client_name, client_email, gateway, sender_number,
 
     if matched:
         return True, f"🎉 {sync_msg} {pkg['credits']} Credits added & PRO features unlocked!", record
-    return True, sync_msg, record
+    return True, "Binance Pay order submitted! Your Order ID is queued for quick verification.", record
 
 
 def record_and_approve_gateway_payment(client_id, client_name, client_email, gateway, sender_number, trx_id, invoice_id="", package_id="starter_500", amount_bdt=0):
