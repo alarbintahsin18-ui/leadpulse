@@ -2096,6 +2096,33 @@
       </div>
     </div>
 
+    <!-- 4b. Auto HTML Email Notification System (Gmail SMTP) -->
+    <div class="bg-gray-950 border border-emerald-500/30 rounded-2xl p-4 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <div class="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+            <i class="fa-solid fa-envelope-circle-check"></i>
+            <span>Auto HTML Email Notifications (Signup &amp; Plan Activation)</span>
+            <span id="admSmtpStatusBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-gray-800 text-gray-400">Not Configured</span>
+          </div>
+          <p class="text-[11px] text-gray-400 mt-0.5">Automatically sends branded HTML emails on Google Sign-Up and Payment Activation using your Gmail App Password.</p>
+        </div>
+        <button type="button" onclick="sendAdminTestEmail()" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition cursor-pointer shrink-0">
+          <i class="fa-solid fa-paper-plane mr-1"></i> Send Test Email
+        </button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[10px] font-bold text-gray-400 uppercase mb-1">Support / Sender Gmail</label>
+          <input type="email" id="admSmtpEmail" value="support.leadzio@gmail.com" class="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-xs text-white font-mono focus:border-emerald-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-gray-400 uppercase mb-1">Gmail 16-Digit App Password (Leave blank to keep existing)</label>
+          <input type="password" id="admSmtpAppPass" placeholder="e.g. abcd efgh ijkl mnop" class="w-full bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-xs text-white font-mono focus:border-emerald-500 focus:outline-none">
+        </div>
+      </div>
+    </div>
+
     <!-- 5. Promotional Offer & First-Time Deal Launcher -->
     <div class="bg-gradient-to-br from-pink-950/30 via-gray-950 to-amber-950/20 border border-pink-500/40 rounded-2xl p-4 sm:p-5 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-pink-500/20 pb-3">
@@ -3515,7 +3542,11 @@ Body: {"query": "Dentist", "location": "Dhaka", "limit": 10}</pre>
  <!-- Footer -->
  <footer class="border-t border-gray-800 py-4 px-6 text-xs text-gray-500 flex flex-col sm:flex-row items-center justify-between gap-2">
  <span id="mainFooterText">Leadzio AI &bull; B2B Intelligence &amp; Cold Outreach Engine</span>
- <div class="flex items-center gap-4">
+ <div class="flex items-center gap-4 flex-wrap justify-center">
+   <a href="mailto:support.leadzio@gmail.com" class="text-emerald-400 hover:text-emerald-300 font-semibold transition flex items-center gap-1.5">
+     <i class="fa-solid fa-envelope"></i> Contact Us: support.leadzio@gmail.com
+   </a>
+   <span class="text-gray-700">&bull;</span>
    <a href="/privacy" class="hover:text-cyan-400 transition">Privacy Policy</a>
    <span class="text-gray-700">&bull;</span>
    <a href="/terms" class="hover:text-cyan-400 transition">Terms &amp; Refund Policy</a>
@@ -9004,6 +9035,18 @@ async function loadAdminMasterSettings() {
 
     setVal('admAnnouncementText', d.announcement_text || '');
     setVal('admNewPasscode', '');
+    setVal('admSmtpEmail', d.smtp_email || 'support.leadzio@gmail.com');
+    setVal('admSmtpAppPass', '');
+    const smtpBadge = document.getElementById('admSmtpStatusBadge');
+    if (smtpBadge) {
+      if (d.smtp_app_password_set) {
+        smtpBadge.innerText = 'ACTIVE';
+        smtpBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      } else {
+        smtpBadge.innerText = 'NEEDS APP PASSWORD';
+        smtpBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      }
+    }
 
     // Load Promotional Offer fields
     const po = d.promo_offer || {};
@@ -9018,6 +9061,26 @@ async function loadAdminMasterSettings() {
     updateAdminOfferBadgePreview();
   } catch (e) {
     console.error("Error loading admin master settings:", e);
+  }
+}
+
+async function sendAdminTestEmail() {
+  const to = (document.getElementById('admSmtpEmail')?.value || 'support.leadzio@gmail.com').trim();
+  showToast(`Sending test HTML email to ${to}...`, "info");
+  try {
+    const res = await fetch('/api/admin/settings/test-email', {
+      method: 'POST',
+      headers: getActiveAuthHeaders(),
+      body: JSON.stringify({ to_email: to })
+    });
+    const d = await res.json();
+    if (d.success) {
+      showToast(`✅ Test email sent to ${to}! Check your inbox.`, "success");
+    } else {
+      showToast(`Email failed: ${d.message}`, "error");
+    }
+  } catch (e) {
+    showToast("Error: " + e, "error");
   }
 }
 
@@ -9057,6 +9120,8 @@ async function saveAdminMasterSettings() {
     lock_outreach: getChk('admLockOutreach'),
     announcement_text: getVal('admAnnouncementText'),
     new_admin_passcode: getVal('admNewPasscode'),
+    smtp_email: getVal('admSmtpEmail') || 'support.leadzio@gmail.com',
+    ...(getVal('admSmtpAppPass') ? { smtp_app_password: getVal('admSmtpAppPass') } : {}),
     promo_offer: {
       enabled: getChk('admOfferEnabled'),
       title: getVal('admOfferTitle') || 'First-Time Launch Offer',

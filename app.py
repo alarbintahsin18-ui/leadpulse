@@ -178,6 +178,15 @@ def auth_google():
         msg = "⚠️ Notice: A free trial (250 credits) has already been claimed on this device or network. To prevent abuse, each user/device is limited to 1 trial. Please purchase a credit pack to recharge your account."
     elif is_new:
         msg = "🎉 Congratulations! 250 Free Bonus Credits have been added to your account!"
+        try:
+            import email_notifier
+            email_notifier.send_welcome_email(
+                client.get("email"),
+                name=client.get("name", "there"),
+                credits=client.get("credits", 250)
+            )
+        except Exception:
+            pass
     else:
         msg = f"Welcome back, {client.get('name')}!"
 
@@ -1014,6 +1023,31 @@ def payment_submit_route():
     if ok and rec and rec.get("status") == "approved":
         # Upgrade client to PREMIUM and credit balance immediately on live SMS match
         client_manager.activate_paid_status(cid, plan="premium", add_credits=pkg["credits"])
+        try:
+            import email_notifier
+            email_notifier.send_service_activated_email(
+                cl.get("email", ""),
+                name=cl.get("name", "Customer"),
+                plan_name=pkg.get("name", "Premium Plan"),
+                credits=pkg.get("credits", 500),
+                amount_bdt=rec.get("amount_bdt", pkg.get("price_bdt", 500)),
+                trx_id=trx_id
+            )
+        except Exception:
+            pass
+    elif ok and rec and rec.get("status") == "pending":
+        try:
+            import email_notifier
+            email_notifier.send_payment_pending_alert(
+                cl.get("name", "Customer"),
+                cl.get("email", ""),
+                gateway,
+                rec.get("amount_bdt", pkg.get("price_bdt", 500)),
+                trx_id,
+                pkg.get("name", "Premium Plan")
+            )
+        except Exception:
+            pass
 
     is_approved = bool(ok and rec and rec.get("status") == "approved")
     return jsonify({
@@ -1069,6 +1103,18 @@ def admin_payment_approve_route():
             payment_manager.save_payments(payments)
             # Add credits & upgrade
             client_manager.activate_paid_status(p["client_id"], plan="premium", add_credits=p.get("credits", 500))
+            try:
+                import email_notifier
+                email_notifier.send_service_activated_email(
+                    p.get("client_email", ""),
+                    name=p.get("client_name", "Customer"),
+                    plan_name=p.get("package_name", "Premium Plan"),
+                    credits=p.get("credits", 500),
+                    amount_bdt=p.get("amount_bdt", 500),
+                    trx_id=p.get("trx_id", "")
+                )
+            except Exception:
+                pass
             return jsonify({"success": True, "message": "Payment successfully approved and credits added to client account!"})
     return jsonify({"success": False, "message": "Payment not found."}), 404
 
@@ -1618,8 +1664,27 @@ def get_public_site_config():
         "lock_sales_nav": bool(st.get("lock_sales_nav", True)),
         "lock_verifier": bool(st.get("lock_verifier", True)),
         "lock_outreach": bool(st.get("lock_outreach", True)),
-        "announcement_text": st.get("announcement_text", "")
+        "announcement_text": st.get("announcement_text", ""),
+        "smtp_email": st.get("smtp_email", "support.leadzio@gmail.com"),
+        "smtp_app_password_set": bool(st.get("smtp_app_password") or os.environ.get("SMTP_APP_PASSWORD"))
     })
+
+@app.route("/api/admin/settings/test-email", methods=["POST"])
+def admin_test_email_route():
+    cid = get_request_client_id()
+    if cid not in ("admin", "superadmin", ""):
+        return jsonify({"success": False, "message": "Unauthorized"}), 403
+    data = request.json or {}
+    to_email = (data.get("to_email") or "support.leadzio@gmail.com").strip()
+    import email_notifier
+    html = email_notifier._render_html_shell(
+        badge_text="SMTP VERIFIED",
+        headline="Leadzio Email System Is Working!",
+        body_html="<p>Your Gmail SMTP notification system is connected. New signups and plan activations will automatically receive branded HTML emails.</p>",
+        cta_text="Open Leadzio"
+    )
+    ok, msg = email_notifier.send_html_email(to_email, "Leadzio AI — Test Email Successful!", html, async_send=False)
+    return jsonify({"success": ok, "message": msg})
     resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     return resp
 
@@ -1640,7 +1705,7 @@ def admin_all_settings():
             st["packages"] = data["packages"]
 
         # 2. Payment Numbers & Support
-        for k in ["bkash_number", "nagad_number", "support_whatsapp", "announcement_text"]:
+        for k in ["bkash_number", "nagad_number", "support_whatsapp", "announcement_text", "smtp_email", "smtp_app_password"]:
             if k in data:
                 st[k] = str(data[k]).strip()
 
@@ -1712,8 +1777,27 @@ def admin_all_settings():
         "lock_sales_nav": bool(st.get("lock_sales_nav", True)),
         "lock_verifier": bool(st.get("lock_verifier", True)),
         "lock_outreach": bool(st.get("lock_outreach", True)),
-        "announcement_text": st.get("announcement_text", "")
+        "announcement_text": st.get("announcement_text", ""),
+        "smtp_email": st.get("smtp_email", "support.leadzio@gmail.com"),
+        "smtp_app_password_set": bool(st.get("smtp_app_password") or os.environ.get("SMTP_APP_PASSWORD"))
     })
+
+@app.route("/api/admin/settings/test-email", methods=["POST"])
+def admin_test_email_route():
+    cid = get_request_client_id()
+    if cid not in ("admin", "superadmin", ""):
+        return jsonify({"success": False, "message": "Unauthorized"}), 403
+    data = request.json or {}
+    to_email = (data.get("to_email") or "support.leadzio@gmail.com").strip()
+    import email_notifier
+    html = email_notifier._render_html_shell(
+        badge_text="SMTP VERIFIED",
+        headline="Leadzio Email System Is Working!",
+        body_html="<p>Your Gmail SMTP notification system is connected. New signups and plan activations will automatically receive branded HTML emails.</p>",
+        cta_text="Open Leadzio"
+    )
+    ok, msg = email_notifier.send_html_email(to_email, "Leadzio AI — Test Email Successful!", html, async_send=False)
+    return jsonify({"success": ok, "message": msg})
     resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     return resp
 
