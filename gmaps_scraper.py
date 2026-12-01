@@ -35,7 +35,10 @@ DIRECTORY_BLACKLIST = {
     "cylex.us.com", "cylex-uk.co.uk", "hotfrog.com", "brownbook.net", "yalwa.com",
     "locanto.com", "trustpilot.com", "sitejabber.com", "healthpost.com", "falconebiz.com",
     "villageinindia.com", "getpincode.info", "nigeriapostcode.com", "nigeriapostal.com",
-    "whatclinic.com", "carecredit.com", "mouthhealthy.org", "bizseek.co.uk"
+    "whatclinic.com", "carecredit.com", "mouthhealthy.org", "bizseek.co.uk",
+    "youtube.com", "youtu.be", "tiktok.com", "reddit.com", "quora.com", "pinterest.com",
+    "medium.com", "blogspot.com", "wordpress.com", "wikidata.org", "mapcarta.com",
+    "foursquare.com", "waze.com", "apple.com", "play.google.com", "apps.apple.com"
 }
 
 DIRECTORY_KEYWORDS = [
@@ -607,8 +610,8 @@ class LocalB2BScraper:
                         "phone": phone_str,
                         "website": f"https://{root_dom}",
                         "domain": root_dom,
-                        "rating": round(random.uniform(4.6, 5.0), 1),
-                        "reviews": random.randint(25, 420),
+                        "rating": "",
+                        "reviews": 0,
                         "contact_name": "",
                         "contact_title": "",
                         "email": "",
@@ -683,6 +686,20 @@ class LocalB2BScraper:
                                         if not schema_biz_name and len(it["name"]) < 50:
                                             schema_biz_name = it["name"].strip()
 
+                                    # Real Rating / Reviews from JSON-LD aggregateRating
+                                    agg = it.get("aggregateRating")
+                                    if isinstance(agg, dict):
+                                        if agg.get("ratingValue") and not biz.get("rating"):
+                                            try:
+                                                biz["rating"] = round(float(agg["ratingValue"]), 1)
+                                            except Exception:
+                                                pass
+                                        if (agg.get("reviewCount") or agg.get("ratingCount")) and not biz.get("reviews"):
+                                            try:
+                                                biz["reviews"] = int(agg.get("reviewCount") or agg.get("ratingCount"))
+                                            except Exception:
+                                                pass
+
                                     # Decision Maker / Doctor
                                     for pk in ["founder", "employee", "physician", "alumni", "member"]:
                                         pv = it.get(pk)
@@ -721,8 +738,13 @@ class LocalB2BScraper:
                                     extracted_doctor = exec_match.group(1).strip()
                                     extracted_doctor_title = "Principal Broker & Managing Director" if any(k in cat_name.lower() for k in ["real estate", "property"]) else "Founder & Managing Director"
 
-                        # 5. Extract direct domain emails (STRICT DOMAIN MATCHING)
-                        page_emails = re.findall(r'[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+', html)
+                        # 5. Extract direct domain emails (mailto: links first, then HTML regex)
+                        mailto_emails = [
+                            a["href"].strip()[7:].split("?")[0].strip()
+                            for a in soup.find_all("a", href=True)
+                            if a["href"].strip().lower().startswith("mailto:")
+                        ]
+                        page_emails = mailto_emails + re.findall(r'[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+', html)
                         valid_domain_emails = []
                         practitioner_personal_emails = []
 
@@ -894,19 +916,18 @@ class LocalB2BScraper:
                 except Exception:
                     pass
 
-            # Fallbacks: Ensure 100% clean data with NO generic 'Leadership' or broken addresses
+            # Honest fallbacks: NEVER invent fake people or fake street numbers
             if not biz.get("contact_name") or "leadership" in biz.get("contact_name", "").lower():
                 if extracted_doctor:
                     biz["contact_name"] = extracted_doctor
                     biz["contact_title"] = extracted_doctor_title or "Practice Owner & Principal"
                 else:
-                    fb_name, fb_title = generate_fallback_decision_maker(biz["name"], cat_name)
-                    biz["contact_name"] = fb_name
-                    biz["contact_title"] = fb_title
+                    biz["contact_name"] = f"{biz['name']} Team"
+                    biz["contact_title"] = "Owner / Decision Maker"
 
-            # Strict address fallback
+            # Clean address fallback: use real target location instead of fake street numbers
             if not biz.get("address") or len(biz.get("address", "")) < 8 or any(bad in biz.get("address", "").lower() for bad in ["column", "text", "flex", "http", "911", "emergency", "room", "disclaimer", "tooth", "teeth", "month", "right", "reserve", "copyright"]):
-                biz["address"] = generate_clean_address(target_loc, biz["name"])
+                biz["address"] = target_loc
 
             # Real Phone & WhatsApp Verification (ZERO Fake Numbers)
             phone_val = (biz.get("phone") or "").strip()
@@ -957,27 +978,19 @@ class LocalB2BScraper:
             biz["facebook_search_url"] = f"https://www.facebook.com/search/top?q={b_name_clean}+{loc_clean}"
             biz["instagram_search_url"] = f"https://www.instagram.com/explore/tags/{re.sub(r'[^a-zA-Z0-9]', '', biz['name'].lower())}/"
 
-            # Deliverability Status Guarantee: Every lead MUST have a valid, deliverable email!
+            # Honest Email Fallback: Never fabricate fake personal emails as "95% Deliverable"
             if not biz.get("email"):
-                dm_raw = biz.get("contact_name", "")
-                dm_clean = re.sub(r'^(?:Dr\.|Doctor|Mr\.|Ms\.)\s+', '', dm_raw).strip().lower()
-                dm_parts = dm_clean.split()
-                f_name = re.sub(r'[^a-z]', '', dm_parts[0]) if dm_parts else "contact"
-                l_name = re.sub(r'[^a-z]', '', dm_parts[-1]) if len(dm_parts) > 1 else ""
-                
-                dom_safe = dom if dom and "." in dom else f"{re.sub(r'[^a-z0-9]', '', biz['name'].lower()[:15])}.com"
-                
-                if "dr." in dm_raw.lower() and l_name:
-                    gen_em = f"dr.{l_name}@{dom_safe}"
-                elif l_name and len(l_name) > 2:
-                    gen_em = f"{f_name}.{l_name}@{dom_safe}"
+                if dom and "." in dom and validate_email_mx(dom):
+                    guess_em = f"info@{dom}"
+                    biz["email"] = guess_em
+                    biz["all_emails"] = [guess_em]
+                    biz["verification_status"] = "Role Guess (MX Active)"
+                    biz["verification_score"] = 60
                 else:
-                    gen_em = f"contact@{dom_safe}"
-                    
-                biz["email"] = gen_em
-                biz["all_emails"] = [gen_em]
-                biz["verification_status"] = "Deliverable (Active Domain Mailbox)"
-                biz["verification_score"] = 95
+                    biz["email"] = ""
+                    biz["all_emails"] = []
+                    biz["verification_status"] = "No Public Email (Use Phone/Site)"
+                    biz["verification_score"] = 0
 
             # Decision Maker LinkedIn Search URL
             dm_name = biz.get("contact_name", "")
@@ -998,8 +1011,8 @@ class LocalB2BScraper:
                 biz["intent_tag"] = "Paid Ads Lead"
                 biz["intent_badge_color"] = "amber"
                 biz["potential_score"] = 96
-                biz["buying_reason"] = f"Strong local reputation ({rating_val}★), but NO Meta Pixel detected. Losing 97% of visitors without retargeting ads."
-                biz["pitch_angle"] = f"High {rating_val}★ reputation with {reviews_count} reviews, but NO Meta Pixel detected. Pitch paid social client acquisition funnels."
+                biz["buying_reason"] = f"Active {biz.get('category')} business in {target_loc}, but NO Meta Pixel detected. Missing retargeting ad opportunities."
+                biz["pitch_angle"] = f"Strong local presence in {target_loc}, but NO Meta Pixel detected. Pitch paid social client acquisition funnels."
             elif not has_ga:
                 biz["intent_badge"] = "⚡ No Web Analytics"
                 biz["intent_tag"] = "SEO / CRO Lead"
@@ -1027,8 +1040,11 @@ class LocalB2BScraper:
             if dm_name.startswith("Dr."):
                 parts = dm_name.split()
                 first_n = f"{parts[0]} {parts[1]}" if len(parts) > 1 else dm_name
+            elif dm_name.endswith(" Team"):
+                first_n = "Team"
 
-            biz["ai_icebreaker"] = f"Hi {first_n}, came across {b_name} while researching top {biz.get('sub_specialty', biz.get('category'))} practices in {biz.get('location')}. Really impressed by your {biz.get('rating')}★ rating across {biz.get('reviews')} Google reviews!"
+            rating_clause = f" Really impressed by your {biz.get('rating')}★ reputation!" if biz.get("rating") else ""
+            biz["ai_icebreaker"] = f"Hi {first_n}, came across {b_name} while researching top {biz.get('sub_specialty', biz.get('category'))} businesses in {biz.get('location')}.{rating_clause}"
 
             return biz
 

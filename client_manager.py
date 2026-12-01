@@ -3,19 +3,9 @@ import json
 import uuid
 import secrets
 from datetime import datetime
+import cloud_store
 
-_BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-if os.environ.get("VERCEL"):
-    import shutil as _shutil
-    CLIENTS_FILE = "/tmp/clients.json"
-    _seed_clients = os.path.join(_BASE_DIR, "clients.json")
-    if not os.path.exists(CLIENTS_FILE) and os.path.exists(_seed_clients):
-        try:
-            _shutil.copy2(_seed_clients, CLIENTS_FILE)
-        except Exception:
-            pass
-else:
-    CLIENTS_FILE = os.path.join(_BASE_DIR, "clients.json")
+CLIENTS_FILE = cloud_store.resolve_local_path("clients.json")
 
 def generate_api_key():
     return f"tsh_live_{secrets.token_hex(16)}"
@@ -102,27 +92,14 @@ def get_default_clients_data():
     }
 
 def load_clients_data():
-    if not os.path.exists(CLIENTS_FILE):
+    data = cloud_store.read_json("leadzio_clients", CLIENTS_FILE, default=None)
+    if not isinstance(data, dict) or "clients" not in data:
         data = get_default_clients_data()
         save_clients_data(data)
-        return data
-    try:
-        with open(CLIENTS_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except Exception as e:
-        print(f"[!] Error loading clients.json: {e}, falling back to defaults")
-        return get_default_clients_data()
+    return data
 
 def save_clients_data(data):
-    temp_file = CLIENTS_FILE + ".tmp"
-    with open(temp_file, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-    if os.path.exists(CLIENTS_FILE):
-        try:
-            os.remove(CLIENTS_FILE)
-        except Exception:
-            pass
-    os.rename(temp_file, CLIENTS_FILE)
+    cloud_store.write_json("leadzio_clients", CLIENTS_FILE, data)
 
 def get_all_clients():
     data = load_clients_data()

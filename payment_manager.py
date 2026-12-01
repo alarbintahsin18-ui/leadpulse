@@ -1,83 +1,45 @@
 import os
 import json
 import uuid
-import time
-import urllib.request
 from datetime import datetime
+import cloud_store
 
-PAYMENTS_FILE = "/tmp/clienthunt_data/payments.json" if os.environ.get("VERCEL") else os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "payments.json")
-_BUNDLED_CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
-_CONFIG_FILE = "/tmp/config.json" if os.environ.get("VERCEL") else _BUNDLED_CONFIG_FILE
+PAYMENTS_FILE = cloud_store.resolve_local_path(os.path.join("data", "payments.json"))
+_CONFIG_FILE = cloud_store.resolve_local_path("config.json")
 
-# Optional permanent cloud persistence for Vercel serverless (Firebase Realtime Database REST URL)
-# e.g. FIREBASE_DB_URL=https://leadzio-default-rtdb.firebaseio.com
-_CLOUD_CACHE = {"data": None, "ts": 0.0}
 
 def get_firebase_db_url():
-    return (os.environ.get("FIREBASE_DB_URL") or "").strip().rstrip("/")
+    return cloud_store.get_firebase_db_url()
+
 
 def has_cloud_db():
-    return bool(get_firebase_db_url())
+    return cloud_store.has_cloud_db()
 
-def _read_local_config():
-    for path in ([_CONFIG_FILE, _BUNDLED_CONFIG_FILE] if _CONFIG_FILE != _BUNDLED_CONFIG_FILE else [_CONFIG_FILE]):
-        try:
-            if os.path.exists(path):
-                with open(path, "r", encoding="utf-8") as f:
-                    return json.load(f)
-        except Exception:
-            pass
-    return {}
 
 def _load_site_settings(force_refresh=False):
-    db_url = get_firebase_db_url()
-    if db_url:
-        now = time.time()
-        if not force_refresh and _CLOUD_CACHE["data"] is not None and (now - _CLOUD_CACHE["ts"] < 5.0):
-            return dict(_CLOUD_CACHE["data"])
-        try:
-            req = urllib.request.Request(f"{db_url}/leadzio_site_settings.json", method="GET")
-            with urllib.request.urlopen(req, timeout=3) as resp:
-                raw = resp.read().decode("utf-8")
-                parsed = json.loads(raw) if raw else None
-                if isinstance(parsed, dict):
-                    _CLOUD_CACHE["data"] = parsed
-                    _CLOUD_CACHE["ts"] = now
-                    return dict(parsed)
-        except Exception:
-            pass
-    return _read_local_config().get("site_settings", {})
+    val = cloud_store.read_json("leadzio_site_settings", _CONFIG_FILE, default={}, force_refresh=force_refresh)
+    if isinstance(val, dict) and "site_settings" in val and isinstance(val["site_settings"], dict):
+        return val["site_settings"]
+    return val if isinstance(val, dict) else {}
+
 
 def _save_site_settings(site_settings_dict):
-    # 1. Always write to local / /tmp config.json
-    cfg = _read_local_config()
+    # Write local config.json preserving other keys (branding, paysync, etc.)
+    cfg = {}
+    if os.path.exists(_CONFIG_FILE):
+        try:
+            with open(_CONFIG_FILE, "r", encoding="utf-8") as f:
+                cfg = json.load(f)
+        except Exception:
+            cfg = {}
     cfg["site_settings"] = site_settings_dict
     try:
+        os.makedirs(os.path.dirname(os.path.abspath(_CONFIG_FILE)), exist_ok=True)
         with open(_CONFIG_FILE, "w", encoding="utf-8") as f:
-            json.dump(cfg, f, indent=2)
+            json.dump(cfg, f, indent=2, ensure_ascii=False)
     except Exception:
         pass
-
-    # 2. If Firebase Realtime Database URL is configured, sync permanently to cloud
-    db_url = get_firebase_db_url()
-    if db_url:
-        try:
-            payload = json.dumps(site_settings_dict).encode("utf-8")
-            req = urllib.request.Request(
-                f"{db_url}/leadzio_site_settings.json",
-                data=payload,
-                headers={"Content-Type": "application/json"},
-                method="PUT"
-            )
-            with urllib.request.urlopen(req, timeout=4) as resp:
-                if resp.status == 200:
-                    _CLOUD_CACHE["data"] = dict(site_settings_dict)
-                    _CLOUD_CACHE["ts"] = time.time()
-                    return True
-        except Exception as e:
-            print("[!] Firebase RTDB save error:", e)
-            return False
-    return True
+    return cloud_store.write_json("leadzio_site_settings", _CONFIG_FILE + ".cloud_cache", site_settings_dict) if cloud_store.has_cloud_db() else True
 
 def get_live_packages():
     """Returns packages merged with live Admin Panel overrides from config.json."""
@@ -246,17 +208,11 @@ def ensure_payments_file():
             json.dump([], f, indent=2)
 
 def load_payments():
-    ensure_payments_file()
-    try:
-        with open(PAYMENTS_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
-        return []
+    data = cloud_store.read_json("leadzio_payments", PAYMENTS_FILE, default=[], force_refresh=True)
+    return data if isinstance(data, list) else []
 
 def save_payments(payments):
-    ensure_payments_file()
-    with open(PAYMENTS_FILE, "w", encoding="utf-8") as f:
-        json.dump(payments, f, indent=2, ensure_ascii=False)
+    cloud_store.write_json("leadzio_payments", PAYMENTS_FILE, payments if isinstance(payments, list) else [])
 
 def submit_payment(client_id, client_name, client_email, gateway, sender_number, trx_id, package_id, is_first_time_buyer=True, promo_code=""):
     """

@@ -12,21 +12,10 @@ import json
 import uuid
 import secrets
 from datetime import datetime
+import cloud_store
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-if os.environ.get("VERCEL"):
-    import shutil as _shutil
-    CONFIG_FILE = "/tmp/config.json"
-    _seed_cfg = os.path.join(BASE_DIR, "config.json")
-    if not os.path.exists(CONFIG_FILE) and os.path.exists(_seed_cfg):
-        try:
-            _shutil.copy2(_seed_cfg, CONFIG_FILE)
-        except Exception:
-            pass
-    SMS_INBOX_FILE = "/tmp/clienthunt_data/sms_inbox.json"
-else:
-    CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
-    SMS_INBOX_FILE = os.path.join(BASE_DIR, "data", "sms_inbox.json")
+CONFIG_FILE = cloud_store.resolve_local_path("config.json")
+SMS_INBOX_FILE = cloud_store.resolve_local_path(os.path.join("data", "sms_inbox.json"))
 
 
 def _load_config():
@@ -40,6 +29,7 @@ def _load_config():
 
 
 def _save_config(cfg):
+    os.makedirs(os.path.dirname(os.path.abspath(CONFIG_FILE)), exist_ok=True)
     with open(CONFIG_FILE, "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=2)
 
@@ -87,18 +77,13 @@ def _ensure_inbox():
 
 
 def load_sms_inbox():
-    _ensure_inbox()
-    try:
-        with open(SMS_INBOX_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
-        return []
+    data = cloud_store.read_json("leadzio_sms_inbox", SMS_INBOX_FILE, default=[], force_refresh=True)
+    return data if isinstance(data, list) else []
 
 
 def save_sms_inbox(records):
-    _ensure_inbox()
-    with open(SMS_INBOX_FILE, "w", encoding="utf-8") as f:
-        json.dump(records[:500], f, indent=2, ensure_ascii=False)
+    clean = (records if isinstance(records, list) else [])[:500]
+    cloud_store.write_json("leadzio_sms_inbox", SMS_INBOX_FILE, clean)
 
 
 def parse_bd_payment_sms(sender_title="", message_text=""):
@@ -121,13 +106,16 @@ def parse_bd_payment_sms(sender_title="", message_text=""):
 
     # Must be an incoming money received SMS (ignore outgoing Send Money / Cash Out)
     is_incoming = any(k in msg_low for k in [
-        "have received", "money received", "cash in", "received tk", "received bdt", "payment received"
+        "have received", "money received", "cash in", "cash-in", "received tk",
+        "received bdt", "payment received", "received from", "credited"
     ])
-    if not is_incoming:
+    if not is_incoming or "cash out" in msg_low or "sent tk" in msg_low:
         return None
 
-    # Extract Amount (Tk 500.00 / BDT 1,800.00)
+    # Extract Amount (Tk 500.00 / BDT 1,800.00 / 500.00 Tk)
     amt_match = re.search(r'(?:tk|bdt)\.?\s*([0-9,]+(?:\.[0-9]{1,2})?)', msg, re.I)
+    if not amt_match:
+        amt_match = re.search(r'([0-9,]+(?:\.[0-9]{1,2})?)\s*(?:tk|bdt)', msg, re.I)
     if not amt_match:
         return None
     try:
@@ -252,15 +240,16 @@ def verify_and_claim_sms(trx_id, expected_amount, sender_number="", gateway=""):
             if sms_amt < float(expected_amount):
                 return False, "amount_mismatch", f"Received Tk {int(sms_amt)} for TrxID {trx_clean}, but selected package requires Tk {int(expected_amount)}.", rec
 
-            # Optional sender number cross-check (if SMS contained sender number)
+            # Note sender phone if different (do not reject valid unique TrxID if user paid from agent/friend wallet)
             sms_sender = re.sub(r'\D', '', rec.get("sender_number", ""))[-11:]
+            note_extra = ""
             if sms_sender and sender_digits and sms_sender != sender_digits:
-                return False, "sender_mismatch", f"Sender number mismatch for TrxID {trx_clean}. Please enter the exact number you sent money from.", rec
+                note_extra = f" (Sender in SMS: {sms_sender})"
 
-            # Exact Match! Claim it immediately.
+            # Exact TrxID + Amount Match! Claim it immediately.
             rec["claimed"] = True
             rec["claimed_at"] = now_str
             save_sms_inbox(inbox)
-            return True, "verified", f"Instant SMS Verified! Tk {int(sms_amt)} received via {rec.get('gateway', 'bKash/Nagad').upper()}.", rec
+            return True, "verified", f"Instant SMS Verified! Tk {int(sms_amt)} received via {rec.get('gateway', 'bKash/Nagad').upper()}.{note_extra}", rec
 
     return False, "not_found", "Payment submitted! Waiting for live SMS confirmation from mobile (auto-activates within seconds once received).", None

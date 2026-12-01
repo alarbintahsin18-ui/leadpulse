@@ -609,15 +609,20 @@ def gmaps_search():
 
     # Deduct credits for the actual number of leads extracted (1 credit per lead)
     actual_count = len(leads)
-    ok, bal, msg = check_and_deduct_credits(actual_count, f"G-Maps Leads Extracted: {query} in {location} ({actual_count} leads)")
+    if actual_count > 0:
+        ok, bal, msg = check_and_deduct_credits(actual_count, f"G-Maps Leads Extracted: {query} in {location} ({actual_count} leads)")
+    else:
+        cl = client_manager.get_client(cid) if cid not in ("admin", "superadmin") else None
+        bal = cl.get("credits", 0) if cl else 999999
 
     return jsonify({
         "success": True,
         "query": query,
         "location": location,
-        "total": len(leads),
+        "total": actual_count,
         "data": leads,
-        "credits_remaining": bal
+        "credits_remaining": bal,
+        "message": "No businesses found for this query/location. Try a broader city or category. 0 credits deducted." if actual_count == 0 else f"Extracted {actual_count} verified leads."
     })
 
 # ── LinkedIn Sales Navigator Decision Maker Scraper (with Credit Protection) ──
@@ -1034,8 +1039,11 @@ def admin_payment_approve_route():
     payments = payment_manager.load_payments()
     for p in payments:
         if p.get("id") == pay_id:
+            if p.get("status") == "approved":
+                return jsonify({"success": True, "message": "This payment was already approved earlier."})
             p["status"] = "approved"
             p["verified_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            p["verification_method"] = "Admin Approved"
             payment_manager.save_payments(payments)
             # Add credits & upgrade
             client_manager.activate_paid_status(p["client_id"], plan="premium", add_credits=p.get("credits", 500))

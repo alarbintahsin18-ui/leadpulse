@@ -6939,7 +6939,7 @@ function openSalesNavOutreachLead(idx) {
  const origHtml = btn ? btn.innerHTML : '';
  if (btn) {
  btn.disabled = true;
- btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Payment Gateway ......`;
+ btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Opening Payment Gateway...`;
  }
  try {
  const res = await fetch('/api/payment/uddoktapay/initiate', {
@@ -7094,13 +7094,25 @@ function openSalesNavOutreachLead(idx) {
  });
  const d = await res.json();
  if (d.success) {
- showToast(`🎉 Payment verified successfully! ${d.credits_added} credits have been added.`, "success");
- closePaymentCheckoutModal();
- await loadClientsData();
- if (window.activeClient) window.activeClient.is_paid = true;
- updateTopCreditBadge();
+   if (d.approved) {
+     showToast(`🎉 ${d.message || `Payment verified! ${d.credits_added} credits added.`}`, "success");
+     if (window.activeClient) window.activeClient.is_paid = true;
+     closePaymentCheckoutModal();
+     await loadClientsData();
+     if (typeof updateFeatureLockUI === 'function') updateFeatureLockUI();
+     if (typeof loadSiteConfig === 'function') loadSiteConfig();
+     updateTopCreditBadge();
+   } else {
+     showToast(`⏳ ${d.message || "Payment submitted! Waiting for SMS or Admin approval."}`, "info");
+     closePaymentCheckoutModal();
+     await loadClientsData();
+   }
+   const sEl = document.getElementById('paySenderNumber');
+   const tEl = document.getElementById('payTrxId');
+   if (sEl) sEl.value = '';
+   if (tEl) tEl.value = '';
  } else {
- showToast("Payment error: " + (d.message || "Verification failed"), "error");
+   showToast("Payment error: " + (d.message || "Verification failed"), "error");
  }
  } catch (e) {
  showToast("Error occurred: " + e, "error");
@@ -7446,7 +7458,10 @@ function openSalesNavOutreachLead(idx) {
  } else {
  if (d.client) {
  allClientsList = [d.client];
+ window.activeClient = d.client;
+ try { localStorage.setItem('tsh_client_data', JSON.stringify(d.client)); } catch(e) {}
  }
+ if (typeof updateFeatureLockUI === 'function') updateFeatureLockUI();
  updateTopCreditBadge();
  }
  }
@@ -7461,7 +7476,7 @@ function openSalesNavOutreachLead(idx) {
  await loadAdminPayments();
  loadPaySyncStatus();
  if (typeof loadAdminMasterSettings === 'function') loadAdminMasterSettings();
- showToast(" Payment Refresh !", "success");
+ showToast("Admin dashboard refreshed!", "success");
  }
 
  function handleCreditBadgeClick() {
@@ -8041,7 +8056,7 @@ function openSalesNavOutreachLead(idx) {
  if (!tbody) return;
 
  if (!clients || clients.length === 0) {
- tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-gray-500 italic"> Client Account Create । Later "+ Add New Client" Click !</td></tr>`;
+ tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-gray-500 italic">No client accounts yet. Click "+ Add New Client" above to create one.</td></tr>`;
  return;
  }
 
@@ -8218,7 +8233,7 @@ function openSalesNavOutreachLead(idx) {
  const notes = document.getElementById('newClientNotes').value.trim();
 
  if (!name || !email) {
- showToast("Client Email Address ।", "error");
+ showToast("Please enter both Client Name and Email Address.", "error");
  return;
  }
 
