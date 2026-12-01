@@ -1782,6 +1782,47 @@ def admin_test_email_route():
     ok, msg = email_notifier.send_html_email(to_email, "Leadzio AI — Test Email Successful!", html, async_send=False)
     return jsonify({"success": ok, "message": msg})
 
+@app.route("/unsubscribe", methods=["GET", "POST"])
+def unsubscribe_page():
+    import email_notifier
+    email = (request.args.get("email") or request.form.get("email") or "").strip().lower()
+    token = (request.args.get("token") or request.form.get("token") or "").strip()
+    action = (request.args.get("action") or request.form.get("action") or "unsubscribe").strip()
+
+    # Support RFC 8058 One-Click POST as well as GET link clicks
+    if request.method == "POST" and email:
+        if token and not email_notifier.verify_unsub_token(email, token):
+            return "Invalid unsubscribe token.", 403
+        if action == "resubscribe":
+            email_notifier.resubscribe_email(email)
+        else:
+            email_notifier.unsubscribe_email(email)
+        return "Unsubscribed successfully.", 200
+
+    status_msg = "Enter your email below to unsubscribe from Leadzio AI notifications."
+    done = False
+    if email and token and email_notifier.verify_unsub_token(email, token):
+        if action == "resubscribe":
+            email_notifier.resubscribe_email(email)
+            status_msg = f"<strong>{email}</strong> has been re-subscribed to Leadzio AI emails."
+        else:
+            email_notifier.unsubscribe_email(email)
+            status_msg = f"<strong>{email}</strong> has been unsubscribed from Leadzio AI email notifications."
+            done = True
+
+    resub_link = f"/unsubscribe?email={email}&token={token}&action=resubscribe" if (email and token and done) else ""
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Email Preferences — Leadzio AI</title></head>
+<body style="margin:0;min-height:100vh;background:#050810;color:#E2E8F0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px;">
+  <div style="max-width:460px;width:100%;background:#0B111E;border:1px solid #1E293B;border-radius:20px;padding:32px;text-align:center;">
+    <div style="font-size:20px;font-weight:900;color:#fff;margin-bottom:12px;">LEAD<span style="color:#10B981;">ZIO</span></div>
+    <h1 style="font-size:20px;margin:0 0 12px 0;color:#fff;">Email Notification Preferences</h1>
+    <p style="font-size:14px;color:#94A3B8;line-height:1.6;margin:0 0 24px 0;">{status_msg}</p>
+    {f'<a href="{resub_link}" style="display:inline-block;padding:10px 20px;border-radius:10px;background:#1E293B;color:#E2E8F0;text-decoration:none;font-size:13px;font-weight:700;margin-right:8px;">Resubscribe</a>' if resub_link else ''}
+    <a href="/" style="display:inline-block;padding:10px 22px;border-radius:10px;background:linear-gradient(90deg,#10B981,#06B6D4);color:#04080F;text-decoration:none;font-size:13px;font-weight:900;">Back to Leadzio</a>
+  </div>
+</body></html>""", 200
+
 @app.route("/health", methods=["GET"])
 def health_check():
     return jsonify({"status": "ok", "service": "Leadzio AI", "timestamp": datetime.now().isoformat()}), 200

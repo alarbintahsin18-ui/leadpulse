@@ -5,13 +5,67 @@ Uses Gmail SMTP (smtp.gmail.com:465 SSL) with App Password from Env Vars or Admi
 """
 
 import os
+import hmac
+import hashlib
+import urllib.parse
 import smtplib
 import threading
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+import cloud_store
 
 SUPPORT_EMAIL = "support.leadzio@gmail.com"
 SITE_URL = "https://leadzio.vercel.app"
+UNSUB_FILE = cloud_store.resolve_local_path(os.path.join("data", "unsubscribed_emails.json"))
+_UNSUB_SECRET = os.environ.get("UNSUB_SECRET", "leadzio-unsub-2026-hmac")
+
+
+def make_unsub_token(email):
+    clean = (email or "").strip().lower()
+    return hmac.new(_UNSUB_SECRET.encode("utf-8"), clean.encode("utf-8"), hashlib.sha256).hexdigest()[:24]
+
+
+def verify_unsub_token(email, token):
+    if not email or not token:
+        return False
+    expected = make_unsub_token(email)
+    return hmac.compare_digest(expected, str(token).strip())
+
+
+def get_unsubscribe_url(email):
+    clean = (email or "").strip().lower()
+    tok = make_unsub_token(clean)
+    return f"{SITE_URL}/unsubscribe?email={urllib.parse.quote(clean)}&token={tok}"
+
+
+def _load_unsubscribed():
+    data = cloud_store.read_json("leadzio_unsubscribed", UNSUB_FILE, default=[], force_refresh=True)
+    return data if isinstance(data, list) else []
+
+
+def is_unsubscribed(email):
+    clean = (email or "").strip().lower()
+    if not clean or clean == SUPPORT_EMAIL:
+        return False
+    return clean in [str(e).strip().lower() for e in _load_unsubscribed()]
+
+
+def unsubscribe_email(email):
+    clean = (email or "").strip().lower()
+    if not clean or "@" not in clean:
+        return False
+    lst = _load_unsubscribed()
+    if clean not in [str(e).strip().lower() for e in lst]:
+        lst.append(clean)
+        cloud_store.write_json("leadzio_unsubscribed", UNSUB_FILE, lst)
+    return True
+
+
+def resubscribe_email(email):
+    clean = (email or "").strip().lower()
+    lst = [str(e).strip().lower() for e in _load_unsubscribed() if str(e).strip().lower() != clean]
+    cloud_store.write_json("leadzio_unsubscribed", UNSUB_FILE, lst)
+    return True
 
 
 def _get_smtp_credentials():
@@ -30,7 +84,8 @@ def _get_smtp_credentials():
     return sender, app_pass
 
 
-def _render_html_shell(badge_text, headline, body_html, cta_text="Open Leadzio Dashboard", cta_url=SITE_URL):
+def _render_html_shell(badge_text, headline, body_html, cta_text="Open Leadzio Dashboard", cta_url=SITE_URL, recipient_email=""):
+    unsub_link = get_unsubscribe_url(recipient_email) if recipient_email else f"{SITE_URL}/unsubscribe"
     return f"""<!DOCTYPE html>
 <html>
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
@@ -71,7 +126,8 @@ def _render_html_shell(badge_text, headline, body_html, cta_text="Open Leadzio D
           <tr>
             <td style="padding:18px 28px;background-color:#070B14;border-top:1px solid #1E293B;font-size:12px;color:#64748B;text-align:center;">
               Need help? Contact us anytime at <a href="mailto:{SUPPORT_EMAIL}" style="color:#34D399;text-decoration:none;font-weight:600;">{SUPPORT_EMAIL}</a><br/>
-              <span style="font-size:11px;color:#475569;">Leadzio AI &bull; B2B Lead Intelligence &amp; Cold Outreach</span>
+              <span style="font-size:11px;color:#475569;">Leadzio AI &bull; B2B Lead Intelligence &amp; Cold Outreach</span><br/>
+              <a href="{unsub_link}" style="display:inline-block;margin-top:8px;font-size:11px;color:#94A3B8;text-decoration:underline;">Unsubscribe from email notifications</a>
             </td>
           </tr>
         </table>
@@ -86,6 +142,10 @@ def send_html_email(to_email, subject, html_body, async_send=True):
     sender, app_pass = _get_smtp_credentials()
     if not to_email or "@" not in str(to_email) or not app_pass:
         return False, "SMTP App Password not configured yet."
+    if is_unsubscribed(to_email):
+        return False, "Recipient has unsubscribed."
+
+    unsub_url = get_unsubscribe_url(to_email)
 
     def _dispatch():
         try:
@@ -94,6 +154,8 @@ def send_html_email(to_email, subject, html_body, async_send=True):
             msg["From"] = f"Leadzio AI <{sender}>"
             msg["To"] = str(to_email).strip()
             msg["Reply-To"] = SUPPORT_EMAIL
+            msg["List-Unsubscribe"] = f"<{unsub_url}>, <mailto:{SUPPORT_EMAIL}?subject=unsubscribe>"
+            msg["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
             msg.attach(MIMEText(html_body, "html", "utf-8"))
 
             with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=12) as server:
@@ -126,7 +188,8 @@ def send_welcome_email(to_email, name="there", credits=250):
         badge_text=f"{credits} FREE CREDITS",
         headline="Your Leadzio Account Is Ready!",
         body_html=body,
-        cta_text="Start Extracting Leads"
+        cta_text="Start Extracting Leads",
+        recipient_email=to_email
     )
     send_html_email(to_email, f"Welcome to Leadzio — Your {credits} Free Credits Are Ready!", html, async_send=True)
 
@@ -158,7 +221,8 @@ def send_service_activated_email(to_email, name="Customer", plan_name="Premium P
         badge_text="PRO UNLOCKED",
         headline="Payment Verified & Plan Activated!",
         body_html=body,
-        cta_text="Launch Leadzio Pro"
+        cta_text="Launch Leadzio Pro",
+        recipient_email=to_email
     )
     send_html_email(to_email, f"Leadzio Pro Activated — +{credits} Credits Added!", html, async_send=True)
 
