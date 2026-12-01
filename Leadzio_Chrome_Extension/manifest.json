@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Leadzio — 1-Click B2B Lead Grabber",
+  "version": "1.0.0",
+  "description": "Extract business emails, phone numbers, and company details from any website or Google Maps page directly into Leadzio.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://leadzio.vercel.app/*", "http://localhost:5055/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Leadzio Lead Grabber"
+  }
+}

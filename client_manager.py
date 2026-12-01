@@ -261,6 +261,21 @@ def deduct_credits(client_id, amount, reason="Service Usage"):
             })
             
             save_clients_data(data)
+
+            # Trigger 1-time Low-Credit Reminder Email when balance drops <= 30
+            if new_balance <= 30 and not c.get("low_credit_notified"):
+                c["low_credit_notified"] = True
+                save_clients_data(data)
+                try:
+                    import email_notifier
+                    if c.get("email"):
+                        email_notifier.send_low_credit_reminder(c["email"], name=c.get("name", "there"), remaining_credits=new_balance)
+                except Exception:
+                    pass
+            elif new_balance > 50 and c.get("low_credit_notified"):
+                c["low_credit_notified"] = False
+                save_clients_data(data)
+
             return True, new_balance, f"Deducted {amount} credits. Remaining: {new_balance}"
             
     return False, 0, "Client account not found."

@@ -1823,6 +1823,158 @@ def unsubscribe_page():
   </div>
 </body></html>""", 200
 
+@app.route("/api/audit/create", methods=["POST"])
+def create_shareable_audit():
+    import uuid as _uuid
+    import cloud_store
+    data = request.json or {}
+    biz_name = (data.get("name") or data.get("company") or "Business").strip()
+    domain = (data.get("domain") or "").strip()
+    location = (data.get("location") or "").strip()
+    techs = data.get("technologies") or []
+    tech_names = [t.get("name", str(t)) if isinstance(t, dict) else str(t) for t in techs]
+    has_pixel = any("pixel" in t.lower() or "meta" in t.lower() or "facebook" in t.lower() for t in tech_names)
+    has_ga = any("analytics" in t.lower() or "tag manager" in t.lower() for t in tech_names)
+    has_ssl = str(data.get("website") or "").startswith("https://") or bool(domain)
+    has_wa = bool(data.get("whatsapp_url") or data.get("verified_whatsapp"))
+
+    score = 45
+    if has_ssl: score += 20
+    if has_pixel: score += 15
+    if has_ga: score += 12
+    if has_wa: score += 8
+    score = min(98, score)
+
+    audit_id = _uuid.uuid4().hex[:10]
+    audits_path = cloud_store.resolve_local_path(os.path.join("data", "audits.json"))
+    audits = cloud_store.read_json("leadzio_audits", audits_path, default={}, force_refresh=True)
+    if not isinstance(audits, dict):
+        audits = {}
+
+    audits[audit_id] = {
+        "id": audit_id,
+        "name": biz_name,
+        "domain": domain,
+        "location": location,
+        "score": score,
+        "has_ssl": has_ssl,
+        "has_pixel": has_pixel,
+        "has_ga": has_ga,
+        "has_wa": has_wa,
+        "tech_names": tech_names[:6],
+        "buying_reason": data.get("buying_reason") or "",
+        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M")
+    }
+    cloud_store.write_json("leadzio_audits", audits_path, audits)
+    return jsonify({
+        "success": True,
+        "audit_id": audit_id,
+        "share_url": f"{request.host_url.rstrip('/')}/audit/{audit_id}",
+        "score": score
+    })
+
+
+@app.route("/audit/<audit_id>", methods=["GET"])
+def view_shareable_audit(audit_id):
+    import cloud_store
+    audits_path = cloud_store.resolve_local_path(os.path.join("data", "audits.json"))
+    audits = cloud_store.read_json("leadzio_audits", audits_path, default={}, force_refresh=True)
+    rec = audits.get(audit_id) if isinstance(audits, dict) else None
+    if not rec:
+        return "<h2 style='font-family:sans-serif;text-align:center;margin-top:60px;'>Audit Report Not Found</h2>", 404
+
+    def badge(ok, yes_lbl="Active", no_lbl="Missing"):
+        if ok:
+            return f"<span style='color:#34D399;font-weight:700;'>&#10003; {yes_lbl}</span>"
+        return f"<span style='color:#FB7185;font-weight:700;'>&#10005; {no_lbl}</span>"
+
+    score = rec.get("score", 60)
+    score_col = "#34D399" if score >= 80 else ("#FBBF24" if score >= 60 else "#FB7185")
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Growth &amp; Website Audit — {rec.get('name')}</title></head>
+<body style="margin:0;background:#050810;color:#E2E8F0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:32px 16px;">
+  <div style="max-width:680px;margin:0 auto;background:#0B111E;border:1px solid #1E293B;border-radius:24px;padding:32px;box-shadow:0 24px 48px rgba(0,0,0,0.5);">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1E293B;padding-bottom:18px;margin-bottom:22px;flex-wrap:wrap;gap:12px;">
+      <div>
+        <div style="font-size:11px;font-family:monospace;color:#34D399;font-weight:700;text-transform:uppercase;">Digital Growth &amp; Conversion Audit</div>
+        <h1 style="margin:4px 0 0 0;font-size:24px;color:#fff;">{rec.get('name')}</h1>
+        <div style="font-size:13px;color:#94A3B8;margin-top:4px;">{rec.get('domain') or 'Website'} &bull; {rec.get('location') or 'Local Business'}</div>
+      </div>
+      <div style="text-align:center;background:#111827;border:2px solid {score_col};border-radius:16px;padding:12px 20px;">
+        <div style="font-size:28px;font-weight:900;color:{score_col};font-family:monospace;">{score}/100</div>
+        <div style="font-size:10px;color:#94A3B8;text-transform:uppercase;">Growth Score</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px;">
+      <div style="background:#111827;border:1px solid #1F2937;border-radius:14px;padding:14px;display:flex;justify-content:space-between;"><span>SSL Security (HTTPS)</span>{badge(rec.get('has_ssl'),'Secured','Missing')}</div>
+      <div style="background:#111827;border:1px solid #1F2937;border-radius:14px;padding:14px;display:flex;justify-content:space-between;"><span>Meta Retargeting Pixel</span>{badge(rec.get('has_pixel'),'Installed','Missing')}</div>
+      <div style="background:#111827;border:1px solid #1F2937;border-radius:14px;padding:14px;display:flex;justify-content:space-between;"><span>Google Analytics / Tag</span>{badge(rec.get('has_ga'),'Tracking','Not Found')}</div>
+      <div style="background:#111827;border:1px solid #1F2937;border-radius:14px;padding:14px;display:flex;justify-content:space-between;"><span>Instant WhatsApp Chat</span>{badge(rec.get('has_wa'),'Active','Not Linked')}</div>
+    </div>
+    <div style="background:#0F172A;border:1px solid #1E293B;border-radius:16px;padding:18px;margin-bottom:22px;">
+      <div style="font-size:12px;font-weight:800;color:#FBBF24;margin-bottom:8px;text-transform:uppercase;">Key Opportunity Identified</div>
+      <p style="margin:0;font-size:14px;line-height:1.6;color:#CBD5E1;">{rec.get('buying_reason') or 'Installing conversion tracking pixels and instant lead capture can significantly increase qualified bookings from existing website traffic.'}</p>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #1E293B;padding-top:16px;font-size:12px;color:#64748B;">
+      <span>Generated {rec.get('created_at')} &bull; Leadzio AI</span>
+      <button onclick="window.print()" style="background:linear-gradient(90deg,#10B981,#06B6D4);color:#04080F;border:none;padding:9px 18px;border-radius:10px;font-weight:800;cursor:pointer;">Save / Print PDF</button>
+    </div>
+  </div>
+</body></html>""", 200
+
+
+@app.route("/api/extension/save-lead", methods=["POST"])
+def extension_save_lead():
+    cid = get_request_client_id()
+    if not cid:
+        return jsonify({"success": False, "message": "Valid X-API-Key or Client ID required."}), 401
+    data = request.json or {}
+    lead_item = {
+        "name": (data.get("name") or "Captured Business").strip(),
+        "domain": (data.get("domain") or "").strip(),
+        "email": (data.get("email") or "").strip(),
+        "phone": (data.get("phone") or "").strip(),
+        "address": (data.get("address") or data.get("location") or "").strip(),
+        "location": (data.get("location") or "").strip(),
+    }
+    storage_mgr.save_gmaps_leads([lead_item], query="Chrome Extension", location=lead_item["location"], client_id=cid)
+    return jsonify({"success": True, "message": f"Saved '{lead_item['name']}' to your Leadzio account!"})
+
+
+@app.route("/api/admin/send-weekly-digest", methods=["POST"])
+def admin_send_weekly_digest():
+    cid = get_request_client_id()
+    if cid not in ("admin", "superadmin", ""):
+        return jsonify({"success": False, "message": "Unauthorized"}), 403
+    import email_notifier
+    clients = client_manager.get_all_clients()
+    sent_count = 0
+    for c in clients:
+        em = c.get("email")
+        if em and c.get("status", "active") == "active" and not email_notifier.is_unsubscribed(em):
+            leads_cnt = len(storage_mgr.get_history(client_id=c.get("id")))
+            email_notifier.send_weekly_digest_email(em, name=c.get("name", "there"), total_leads=leads_cnt, credits_left=c.get("credits", 0))
+            sent_count += 1
+    return jsonify({"success": True, "message": f"Queued weekly digest emails for {sent_count} active users."})
+
+
+@app.route("/api/extension/download", methods=["GET"])
+def download_chrome_extension():
+    import zipfile, io
+    ext_dir = os.path.join(BASE_DIR, "Leadzio_Chrome_Extension")
+    if not os.path.exists(ext_dir):
+        return jsonify({"success": False, "message": "Extension folder not found."}), 404
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for fname in os.listdir(ext_dir):
+            fpath = os.path.join(ext_dir, fname)
+            if os.path.isfile(fpath):
+                zf.write(fpath, arcname=os.path.join("Leadzio_Chrome_Extension", fname))
+    buf.seek(0)
+    return send_file(buf, as_attachment=True, download_name="Leadzio_Chrome_Extension.zip", mimetype="application/zip")
+
+
 @app.route("/health", methods=["GET"])
 def health_check():
     return jsonify({"status": "ok", "service": "Leadzio AI", "timestamp": datetime.now().isoformat()}), 200

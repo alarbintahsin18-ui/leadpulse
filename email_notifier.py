@@ -242,3 +242,42 @@ def send_payment_pending_alert(client_name, client_email, gateway, amount_bdt, t
         cta_url=f"{SITE_URL}/admin"
     )
     send_html_email(SUPPORT_EMAIL, f"[Leadzio Payment] BDT {amount_bdt} ({trx_id}) from {client_name}", admin_html, async_send=True)
+
+
+def send_low_credit_reminder(to_email, name="there", remaining_credits=20):
+    safe_name = (name or "there").strip()
+    body = f"""
+      <p style="margin:0 0 12px 0;">Hi <strong style="color:#FFFFFF;">{safe_name}</strong>,</p>
+      <p style="margin:0 0 16px 0;">Heads up! Your Leadzio credit balance is running low — you currently have <strong style="color:#FBBF24;">{remaining_credits} Credits</strong> remaining.</p>
+      <p style="margin:0 0 16px 0;">Top up anytime via <strong>bKash</strong> or <strong>Nagad</strong> in 30 seconds to keep extracting verified B2B leads without interruption.</p>
+    """
+    html = _render_html_shell(
+        badge_text="LOW CREDITS",
+        headline=f"Only {remaining_credits} Credits Left on Your Account",
+        body_html=body,
+        cta_text="Top Up Credits Now",
+        cta_url=SITE_URL,
+        recipient_email=to_email
+    )
+    send_html_email(to_email, f"Leadzio Reminder: {remaining_credits} Credits Remaining", html, async_send=True)
+
+
+def send_weekly_digest_email(to_email, name="there", total_leads=0, credits_left=0):
+    safe_name = (name or "there").strip()
+    body = f"""
+      <p style="margin:0 0 12px 0;">Hi <strong style="color:#FFFFFF;">{safe_name}</strong>,</p>
+      <p style="margin:0 0 16px 0;">Here is your weekly Leadzio activity summary:</p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#111827;border:1px solid #1F2937;border-radius:12px;padding:14px;font-size:13px;">
+        <tr><td style="padding:6px 0;color:#94A3B8;">Saved Leads</td><td align="right" style="color:#34D399;font-weight:800;">{total_leads} Leads</td></tr>
+        <tr><td style="padding:6px 0;color:#94A3B8;">Available Credits</td><td align="right" style="color:#FFFFFF;font-weight:700;">{credits_left} Cr</td></tr>
+      </table>
+    """
+    html = _render_html_shell(
+        badge_text="WEEKLY DIGEST",
+        headline="Your Weekly Leadzio Growth Report",
+        body_html=body,
+        cta_text="Find More Clients",
+        cta_url=SITE_URL,
+        recipient_email=to_email
+    )
+    send_html_email(to_email, "Your Weekly Leadzio Growth Summary", html, async_send=True)

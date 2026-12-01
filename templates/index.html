@@ -1032,10 +1032,19 @@
  </div>
  </div>
 
- <div class="flex items-center justify-between">
+ <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
  <div class="text-xs font-bold text-white flex items-center gap-2">
  <span>Scraped Business Leads:</span>
  <span id="gmapsTotalCount" class="bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-mono text-[11px]">0 leads</span>
+ </div>
+ <!-- High-Intent Lead Filters -->
+ <div class="flex items-center gap-1.5 flex-wrap">
+   <span class="text-[10px] font-mono text-gray-400 uppercase mr-1">Filter:</span>
+   <button type="button" onclick="filterGmapsLeadsByIntent('all')" id="gmapsFilter_all" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-[11px] font-bold cursor-pointer">All</button>
+   <button type="button" onclick="filterGmapsLeadsByIntent('no_pixel')" id="gmapsFilter_no_pixel" class="px-2.5 py-1 rounded-lg bg-gray-900 text-gray-300 border border-gray-800 hover:border-amber-500/50 text-[11px] font-bold cursor-pointer">🔥 Missing Pixel</button>
+   <button type="button" onclick="filterGmapsLeadsByIntent('no_ga')" id="gmapsFilter_no_ga" class="px-2.5 py-1 rounded-lg bg-gray-900 text-gray-300 border border-gray-800 hover:border-rose-500/50 text-[11px] font-bold cursor-pointer">⚡ No Analytics</button>
+   <button type="button" onclick="filterGmapsLeadsByIntent('has_wa')" id="gmapsFilter_has_wa" class="px-2.5 py-1 rounded-lg bg-gray-900 text-gray-300 border border-gray-800 hover:border-emerald-500/50 text-[11px] font-bold cursor-pointer">📱 Has WhatsApp</button>
+   <button type="button" onclick="filterGmapsLeadsByIntent('verified_email')" id="gmapsFilter_verified_email" class="px-2.5 py-1 rounded-lg bg-gray-900 text-gray-300 border border-gray-800 hover:border-purple-500/50 text-[11px] font-bold cursor-pointer">✉️ Verified Email</button>
  </div>
  </div>
 
@@ -2107,6 +2116,9 @@
           </div>
           <p class="text-[11px] text-gray-400 mt-0.5">Automatically sends branded HTML emails on Google Sign-Up and Payment Activation using your Gmail App Password.</p>
         </div>
+        <button type="button" onclick="sendAdminWeeklyDigest()" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs font-bold transition cursor-pointer shrink-0">
+          <i class="fa-solid fa-envelope-open-text mr-1"></i> Send Weekly Digest
+        </button>
         <button type="button" onclick="sendAdminTestEmail()" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition cursor-pointer shrink-0">
           <i class="fa-solid fa-paper-plane mr-1"></i> Send Test Email
         </button>
@@ -3180,6 +3192,13 @@
  <pre class="text-[10px] font-mono text-emerald-300 overflow-x-auto leading-relaxed">POST /api/gmaps/search
 Header: X-API-Key: &lt;your_api_key&gt;
 Body: {"query": "Dentist", "location": "Dhaka", "limit": 10}</pre>
+ </div>
+ <div class="bg-emerald-950/30 border border-emerald-500/30 rounded-xl p-3 flex items-center justify-between gap-2">
+   <div>
+     <div class="text-xs font-bold text-white"><i class="fa-brands fa-chrome text-emerald-400 mr-1"></i> Leadzio Chrome Extension</div>
+     <div class="text-[10px] text-gray-400">Grab leads 1-click from any website or Google Maps into your account</div>
+   </div>
+   <a href="/api/extension/download" download class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black shrink-0 transition">Download .ZIP</a>
  </div>
  </div>
  </div>
@@ -4725,6 +4744,9 @@ Body: {"query": "Dentist", "location": "Dhaka", "limit": 10}</pre>
  <button type="button" onclick="openPitchScriptModal(${idx})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500 hover:text-black transition cursor-pointer" title="AI WhatsApp &amp; Cold Call Script">
  <i class="fa-solid fa-wand-magic-sparkles text-[9px]"></i> Script
  </button>
+ <button type="button" onclick="generateShareableAudit(${idx})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500 hover:text-black transition cursor-pointer" title="Generate 1-Click Shareable Website Audit Report">
+ <i class="fa-solid fa-chart-simple text-[9px]"></i> Audit
+ </button>
  </div>
  ` : `
  <div class="mt-1">
@@ -4960,6 +4982,9 @@ function openSalesNavOutreachLead(idx) {
  </a>
  <button type="button" onclick="openPitchScriptModal(${idx})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500 hover:text-black transition cursor-pointer" title="AI WhatsApp &amp; Cold Call Script">
  <i class="fa-solid fa-wand-magic-sparkles text-[9px]"></i> Script
+ </button>
+ <button type="button" onclick="generateShareableAudit(${idx})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500 hover:text-black transition cursor-pointer" title="Generate 1-Click Shareable Website Audit Report">
+ <i class="fa-solid fa-chart-simple text-[9px]"></i> Audit
  </button>
  </div>
  ` : `
@@ -9267,6 +9292,66 @@ function copyPitchScript(elId) {
   if (!el) return;
   navigator.clipboard.writeText(el.value);
   showToast("Script copied to clipboard!", "success");
+}
+
+function filterGmapsLeadsByIntent(mode) {
+  const all = (typeof currentGmapsLeads !== 'undefined' && Array.isArray(currentGmapsLeads))
+    ? currentGmapsLeads
+    : ((typeof gmapsLeadsData !== 'undefined' && Array.isArray(gmapsLeadsData)) ? gmapsLeadsData : []);
+  ['all', 'no_pixel', 'no_ga', 'has_wa', 'verified_email'].forEach(k => {
+    const b = document.getElementById('gmapsFilter_' + k);
+    if (!b) return;
+    b.className = (k === mode)
+      ? 'px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-[11px] font-bold cursor-pointer'
+      : 'px-2.5 py-1 rounded-lg bg-gray-900 text-gray-300 border border-gray-800 hover:border-cyan-500/40 text-[11px] font-bold cursor-pointer';
+  });
+  let filtered = all;
+  if (mode === 'no_pixel') filtered = all.filter(l => (l.intent_badge || '').toLowerCase().includes('pixel'));
+  else if (mode === 'no_ga') filtered = all.filter(l => (l.intent_badge || '').toLowerCase().includes('analytics'));
+  else if (mode === 'has_wa') filtered = all.filter(l => Boolean(l.whatsapp_url || l.verified_whatsapp));
+  else if (mode === 'verified_email') filtered = all.filter(l => l.email && Number(l.verification_score || 0) >= 80);
+
+  if (typeof renderGmapsTable === 'function') renderGmapsTable(filtered);
+  const cnt = document.getElementById('gmapsTotalCount');
+  if (cnt) cnt.innerText = `${filtered.length} leads`;
+}
+
+async function generateShareableAudit(idx) {
+  const list = (typeof gmapsLeadsData !== 'undefined' && Array.isArray(gmapsLeadsData)) ? gmapsLeadsData : [];
+  const item = list[idx];
+  if (!item) return;
+  showToast("Generating shareable Website Audit Report...", "info");
+  try {
+    const res = await fetch('/api/audit/create', {
+      method: 'POST',
+      headers: getActiveAuthHeaders(),
+      body: JSON.stringify(item)
+    });
+    const d = await res.json();
+    if (d.success && d.share_url) {
+      try { navigator.clipboard.writeText(d.share_url); } catch(e) {}
+      showToast(`✅ Audit Report Ready (${d.score}/100)! Link copied & opening...`, "success");
+      window.open(d.share_url, '_blank');
+    } else {
+      showToast("Failed to generate audit report.", "error");
+    }
+  } catch (e) {
+    showToast("Audit error: " + e, "error");
+  }
+}
+
+async function sendAdminWeeklyDigest() {
+  if (!confirm("Send Weekly Growth Digest email to all active subscribed users?")) return;
+  try {
+    const res = await fetch('/api/admin/send-weekly-digest', {
+      method: 'POST',
+      headers: getActiveAuthHeaders()
+    });
+    const d = await res.json();
+    showToast(d.success ? `✅ ${d.message}` : `Failed: ${d.message}`, d.success ? "success" : "error");
+  } catch (e) {
+    showToast("Error: " + e, "error");
+  }
 }
 </script>
 </body>
