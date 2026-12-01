@@ -1,19 +1,26 @@
 const API_BASE = "https://leadzio.vercel.app";
 
 document.addEventListener("DOMContentLoaded", async () => {
+  const clientEmailInput = document.getElementById("clientEmailInput");
   const apiInput = document.getElementById("apiKeyInput");
   const nameInput = document.getElementById("bizName");
   const emailInput = document.getElementById("bizEmail");
   const phoneInput = document.getElementById("bizPhone");
   const statusEl = document.getElementById("statusMsg");
 
-  chrome.storage.local.get(["leadzio_api_key"], (res) => {
+  chrome.storage.local.get(["leadzio_api_key", "leadzio_client_email"], (res) => {
     if (res.leadzio_api_key) apiInput.value = res.leadzio_api_key;
+    if (res.leadzio_client_email && clientEmailInput) clientEmailInput.value = res.leadzio_client_email;
   });
 
   apiInput.addEventListener("change", () => {
     chrome.storage.local.set({ leadzio_api_key: apiInput.value.trim() });
   });
+  if (clientEmailInput) {
+    clientEmailInput.addEventListener("change", () => {
+      chrome.storage.local.set({ leadzio_client_email: clientEmailInput.value.trim() });
+    });
+  }
 
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -48,23 +55,28 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.getElementById("btnSaveLead").addEventListener("click", async () => {
     const key = apiInput.value.trim();
-    if (!key) {
+    const clientEmail = clientEmailInput ? clientEmailInput.value.trim() : "";
+    if (!key && !clientEmail) {
       statusEl.style.color = "#FB7185";
-      statusEl.textContent = "Please paste your Leadzio API Key first.";
+      statusEl.textContent = "Enter your Account Email or Leadzio API Key first.";
       return;
     }
-    chrome.storage.local.set({ leadzio_api_key: key });
+    chrome.storage.local.set({ leadzio_api_key: key, leadzio_client_email: clientEmail });
     statusEl.style.color = "#38BDF8";
     statusEl.textContent = "Saving lead...";
     try {
+      const headers = { "Content-Type": "application/json" };
+      if (key) headers["X-API-Key"] = key;
+      if (clientEmail) headers["X-Client-Email"] = clientEmail;
       const resp = await fetch(`${API_BASE}/api/extension/save-lead`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-API-Key": key },
+        headers,
         body: JSON.stringify({
           name: nameInput.value.trim(),
           domain: nameInput.dataset.domain || "",
           email: emailInput.value.trim(),
           phone: phoneInput.value.trim(),
+          client_email: clientEmail,
           location: "Chrome Extension"
         })
       });

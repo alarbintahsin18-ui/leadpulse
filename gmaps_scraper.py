@@ -850,13 +850,31 @@ class LocalB2BScraper:
                         # Ensure all_emails only contain verified matching emails
                         biz["all_emails"] = [chosen_email] if chosen_email else []
 
-                        # 6. Phone
-                        if schema_phone:
+                        # 6. Phone (Extract ONLY from JSON-LD, tel: links, or visible page text — NEVER raw HTML/JS/CSS)
+                        def _is_valid_real_phone(p_str):
+                            if not p_str:
+                                return False
+                            d = re.sub(r'\D', '', p_str)
+                            if len(d) < 10 or len(d) > 15:
+                                return False
+                            if len(set(d[-7:])) <= 2:
+                                return False
+                            if re.search(r'55501\d{2}', d):  # US 555-01xx fictional range
+                                return False
+                            if d.startswith(("199", "202", "201")) and len(d) == 10:
+                                return False
+                            return True
+
+                        if schema_phone and _is_valid_real_phone(schema_phone):
                             biz["phone"] = schema_phone
-                        elif not biz.get("phone"):
-                            ph_match = re.search(r'(?:\+?1[-.\s]?)?\(?[2-9]\d{2}\)?[-.\s]?[2-9]\d{2}[-.\s]?\d{4}|(?:\+?91[\s-]?)?[6-9]\d{9}|(?:\+?880|0)1[3-9]\d{8}', html)
+                        elif not biz.get("phone") or not _is_valid_real_phone(biz.get("phone")):
+                            biz["phone"] = ""
+                            visible_txt = soup.get_text(" ", strip=True)
+                            ph_match = re.search(r'(?:\+?1[-.\s]?)?\([2-9]\d{2}\)[-.\s]?[2-9]\d{2}[-.\s]?\d{4}|(?:\+?880|0)1[3-9]\d{8}|\+\d{1,3}[-.\s]?\d{3,4}[-.\s]?\d{3,4}[-.\s]?\d{3,4}', visible_txt)
                             if ph_match:
-                                biz["phone"] = clean_phone(ph_match.group(0))
+                                cand_ph = clean_phone(ph_match.group(0))
+                                if _is_valid_real_phone(cand_ph):
+                                    biz["phone"] = cand_ph
 
                         # 7. Physical Street Address (strict check against 911/emergency/copyright disclaimers)
                         if schema_address and not any(bad in schema_address.lower() for bad in ["911", "emergency", "room", "disclaimer", "cookie", "privacy", "copyright", "rights reserved", "month"]):
@@ -929,42 +947,44 @@ class LocalB2BScraper:
             if not biz.get("address") or len(biz.get("address", "")) < 8 or any(bad in biz.get("address", "").lower() for bad in ["column", "text", "flex", "http", "911", "emergency", "room", "disclaimer", "tooth", "teeth", "month", "right", "reserve", "copyright"]):
                 biz["address"] = target_loc
 
-            # Real Phone & WhatsApp Verification (ZERO Fake Numbers)
+            # Real Phone & WhatsApp Verification (STRICT: only verified wa.me links or true mobile prefixes)
             phone_val = (biz.get("phone") or "").strip()
             verified_wa = biz.get("verified_whatsapp")
 
-            def is_mobile_number(ph_str):
+            def is_strict_mobile_whatsapp(ph_str):
                 if not ph_str:
                     return False
                 digs = re.sub(r'\D', '', ph_str)
-                # Bangladesh: 013-019 (11 digits) or 88013-88019 (13 digits)
-                if digs.startswith("8801") and len(digs) == 13:
+                if len(set(digs[-7:])) <= 2 or re.search(r'55501\d{2}', digs):
+                    return False
+                # Bangladesh mobile: 013-019 (11 digits) or 88013-88019 (13 digits)
+                if digs.startswith("8801") and len(digs) == 13 and digs[4] in "3456789":
                     return True
                 if digs.startswith("01") and len(digs) == 11 and digs[2] in "3456789":
                     return True
-                # USA/Canada: exclude toll-free 800, 888, 877, 866, 855, 844, 833
-                if (digs.startswith("1") and len(digs) == 11) or len(digs) == 10:
-                    area = digs[1:4] if len(digs) == 11 else digs[:3]
-                    if area in ["800", "888", "877", "866", "855", "844", "833"]:
-                        return False
+                # UK mobile: +447 / 07
+                if (digs.startswith("447") and len(digs) == 12) or (digs.startswith("07") and len(digs) == 11):
                     return True
-                # UK: 07 or +447 is mobile
-                if digs.startswith("447") or (digs.startswith("07") and len(digs) == 11):
+                # UAE mobile: +9715x
+                if digs.startswith("9715") and len(digs) == 12:
                     return True
-                # General mobile check (avoiding fixed landline 02 prefixes)
-                return len(digs) >= 10 and not digs.startswith("02")
+                # India mobile: +91[6-9]xxxxxxxxx
+                if digs.startswith("91") and len(digs) == 12 and digs[2] in "6789":
+                    return True
+                return False
 
-            if verified_wa:
+            if verified_wa and len(re.sub(r'\D', '', str(verified_wa))) >= 10:
+                wa_digs = re.sub(r'\D', '', str(verified_wa))
                 wa_greeting = "Hi " + (biz.get("contact_name") or biz.get("name") or "there") + ", came across " + biz.get("name", "your business") + " on Google!"
-                biz["whatsapp_url"] = f"https://wa.me/{verified_wa}?text={urllib.parse.quote_plus(wa_greeting)}"
+                biz["whatsapp_url"] = f"https://wa.me/{wa_digs}?text={urllib.parse.quote_plus(wa_greeting)}"
                 if not biz.get("phone"):
-                    biz["phone"] = f"+{verified_wa}"
-            elif phone_val and is_mobile_number(phone_val):
+                    biz["phone"] = f"+{wa_digs}"
+            elif phone_val and is_strict_mobile_whatsapp(phone_val):
                 digs = re.sub(r'\D', '', phone_val)
                 if len(digs) == 11 and digs.startswith("01"):
                     digs = "88" + digs
-                elif len(digs) == 10 and not digs.startswith("1"):
-                    digs = "1" + digs
+                elif len(digs) == 11 and digs.startswith("07"):
+                    digs = "44" + digs[1:]
                 wa_greeting = "Hi " + (biz.get("contact_name") or biz.get("name") or "there") + ", came across " + biz.get("name", "your business") + " on Google!"
                 biz["whatsapp_url"] = f"https://wa.me/{digs}?text={urllib.parse.quote_plus(wa_greeting)}"
             else:

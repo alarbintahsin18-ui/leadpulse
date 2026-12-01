@@ -1851,7 +1851,7 @@ def create_shareable_audit():
     if not isinstance(audits, dict):
         audits = {}
 
-    audits[audit_id] = {
+    audit_rec = {
         "id": audit_id,
         "name": biz_name,
         "domain": domain,
@@ -1865,11 +1865,14 @@ def create_shareable_audit():
         "buying_reason": data.get("buying_reason") or "",
         "created_at": datetime.now().strftime("%Y-%m-%d %H:%M")
     }
+    audits[audit_id] = audit_rec
     cloud_store.write_json("leadzio_audits", audits_path, audits)
+    import urllib.parse as _up
+    encoded_d = base64.urlsafe_b64encode(json.dumps(audit_rec).encode("utf-8")).decode("ascii")
     return jsonify({
         "success": True,
         "audit_id": audit_id,
-        "share_url": f"{request.host_url.rstrip('/')}/audit/{audit_id}",
+        "share_url": f"{request.host_url.rstrip('/')}/audit/{audit_id}?d={_up.quote(encoded_d)}",
         "score": score
     })
 
@@ -1880,6 +1883,14 @@ def view_shareable_audit(audit_id):
     audits_path = cloud_store.resolve_local_path(os.path.join("data", "audits.json"))
     audits = cloud_store.read_json("leadzio_audits", audits_path, default={}, force_refresh=True)
     rec = audits.get(audit_id) if isinstance(audits, dict) else None
+    if not rec:
+        d_param = (request.args.get("d") or "").strip()
+        if d_param:
+            try:
+                pad = "=" * ((4 - len(d_param) % 4) % 4)
+                rec = json.loads(base64.urlsafe_b64decode(d_param + pad).decode("utf-8"))
+            except Exception:
+                rec = None
     if not rec:
         return "<h2 style='font-family:sans-serif;text-align:center;margin-top:60px;'>Audit Report Not Found</h2>", 404
 
@@ -1926,10 +1937,16 @@ def view_shareable_audit(audit_id):
 
 @app.route("/api/extension/save-lead", methods=["POST"])
 def extension_save_lead():
+    data = request.json or {}
     cid = get_request_client_id()
     if not cid:
-        return jsonify({"success": False, "message": "Valid X-API-Key or Client ID required."}), 401
-    data = request.json or {}
+        # Fallback: rehydrate by email if provided by extension on cold Vercel container
+        ext_email = (request.headers.get("X-Client-Email") or data.get("client_email") or "").strip().lower()
+        if ext_email and "@" in ext_email:
+            cl, _, _, _ = client_manager.get_or_create_google_client(email=ext_email, name=ext_email.split("@")[0])
+            cid = cl.get("id", "") if cl else ""
+    if not cid:
+        return jsonify({"success": False, "message": "Please paste your Leadzio API Key AND Account Email."}), 401
     lead_item = {
         "name": (data.get("name") or "Captured Business").strip(),
         "domain": (data.get("domain") or "").strip(),

@@ -3193,12 +3193,20 @@
 Header: X-API-Key: &lt;your_api_key&gt;
 Body: {"query": "Dentist", "location": "Dhaka", "limit": 10}</pre>
  </div>
- <div class="bg-emerald-950/30 border border-emerald-500/30 rounded-xl p-3 flex items-center justify-between gap-2">
-   <div>
-     <div class="text-xs font-bold text-white"><i class="fa-brands fa-chrome text-emerald-400 mr-1"></i> Leadzio Chrome Extension</div>
-     <div class="text-[10px] text-gray-400">Grab leads 1-click from any website or Google Maps into your account</div>
+ <div class="bg-emerald-950/30 border border-emerald-500/30 rounded-xl p-3 space-y-2">
+   <div class="flex items-center justify-between gap-2">
+     <div>
+       <div class="text-xs font-bold text-white"><i class="fa-brands fa-chrome text-emerald-400 mr-1"></i> Leadzio Chrome Extension</div>
+       <div class="text-[10px] text-gray-400">Grab leads 1-click from any website or Google Maps into your account</div>
+     </div>
+     <a href="/api/extension/download" download class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black shrink-0 transition">Download .ZIP</a>
    </div>
-   <a href="/api/extension/download" download class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black shrink-0 transition">Download .ZIP</a>
+   <div class="text-[10px] text-gray-300 bg-gray-950/70 border border-emerald-500/20 rounded-lg px-2.5 py-2 leading-relaxed">
+     <strong class="text-emerald-300">How to Install (30 sec):</strong>
+     1. Unzip the downloaded folder &rarr;
+     2. Open <code class="text-cyan-300">chrome://extensions</code> and turn ON <strong class="text-white">Developer mode</strong> (top-right) &rarr;
+     3. Click <strong class="text-white">Load unpacked</strong> and select the unzipped folder.
+   </div>
  </div>
  </div>
  </div>
@@ -4659,6 +4667,7 @@ Body: {"query": "Dentist", "location": "Dhaka", "limit": 10}</pre>
  }
 
  function renderGmapsTable(leads) {
+ window._renderedGmapsLeads = Array.isArray(leads) ? leads : [];
  const resBox = document.getElementById('gmapsResultsBox');
  const tbody = document.getElementById('gmapsTableBody');
  const btnVerifyGmaps = document.getElementById('btnVerifyGmapsEmails');
@@ -9252,8 +9261,11 @@ function updatePricingRoiCalculator() {
 }
 
 function openPitchScriptModal(idx) {
-  const item = (typeof gmapsLeadsData !== 'undefined' && Array.isArray(gmapsLeadsData)) ? gmapsLeadsData[idx] : null;
-  if (!item) return;
+  const list = (Array.isArray(window._renderedGmapsLeads) && window._renderedGmapsLeads.length)
+    ? window._renderedGmapsLeads
+    : ((typeof currentGmapsLeads !== 'undefined' && Array.isArray(currentGmapsLeads)) ? currentGmapsLeads : []);
+  const item = list[idx] || null;
+  if (!item) { showToast("Lead data not found. Please re-run search.", "error"); return; }
   const modal = document.getElementById('pitchScriptModal');
   if (!modal) return;
   const name = item.name || 'your business';
@@ -9317,9 +9329,11 @@ function filterGmapsLeadsByIntent(mode) {
 }
 
 async function generateShareableAudit(idx) {
-  const list = (typeof gmapsLeadsData !== 'undefined' && Array.isArray(gmapsLeadsData)) ? gmapsLeadsData : [];
+  const list = (Array.isArray(window._renderedGmapsLeads) && window._renderedGmapsLeads.length)
+    ? window._renderedGmapsLeads
+    : ((typeof currentGmapsLeads !== 'undefined' && Array.isArray(currentGmapsLeads)) ? currentGmapsLeads : []);
   const item = list[idx];
-  if (!item) return;
+  if (!item) { showToast("Lead data not found. Please re-run search.", "error"); return; }
   showToast("Generating shareable Website Audit Report...", "info");
   try {
     const res = await fetch('/api/audit/create', {

@@ -1,0 +1,22 @@
+LEADZIO CHROME EXTENSION — HOW TO INSTALL (30 SECONDS)
+========================================================
+
+Chrome requires unpacked extensions to be loaded via Developer Mode:
+
+1. UNZIP THIS FILE
+   Right-click the downloaded ZIP -> "Extract All..." to a permanent folder
+   (e.g. Documents\Leadzio_Chrome_Extension). Do NOT delete that folder later.
+
+2. OPEN CHROME EXTENSIONS
+   Open Google Chrome and go to:
+   chrome://extensions
+   Turn ON the "Developer mode" toggle in the top-right corner.
+
+3. LOAD UNPACKED
+   Click "Load unpacked" (top-left) and select the extracted folder
+   containing manifest.json.
+
+4. PIN & USE
+   Click the Puzzle icon in Chrome's top bar and pin "Leadzio 1-Click Lead Grabber".
+   Open any business website, enter your Leadzio Account Email (Gmail) and/or API Key,
+   and click "Save Lead to Leadzio".
