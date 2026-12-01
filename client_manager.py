@@ -516,11 +516,11 @@ def get_client_usage_summary(client_id):
                 breakdown["lead_finder"]["credits"] += amt
                 breakdown["lead_finder"]["count"] += amt
 
-    # Fetch extracted leads data from storage
+    # Fetch extracted leads data from storage (filtered for this user)
     try:
         from storage import HunterStorageManager
         sm = HunterStorageManager()
-        leads = sm.get_history()[:20]
+        leads = sm.get_history(client_id=client_id)[:30]
     except Exception:
         leads = []
 

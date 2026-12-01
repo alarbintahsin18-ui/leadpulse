@@ -285,7 +285,7 @@ def auth_me():
 def add_cors_headers(response):
     response.headers["Access-Control-Allow-Origin"] = "*"
     response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
-    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, X-Client-Id"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, X-Client-Id, X-API-Key"
     return response
 
 @app.route("/")
@@ -447,7 +447,8 @@ def search():
         result = engine.company_lookup(query)
 
     # Save to history & Excel
-    storage_mgr.save_lead(result, query=query, query_type=search_type)
+    cid = get_request_client_id()
+    storage_mgr.save_lead(result, query=query, query_type=search_type, client_id=cid)
 
     return jsonify({
         "success": True,
@@ -535,7 +536,7 @@ def bulk_enrich():
         return jsonify({"success": False, "message": msg, "credits_error": True, "balance": bal}), 402
 
     results = engine.bulk_enrich(queries)
-    storage_mgr.save_bulk_leads(results)
+    storage_mgr.save_bulk_leads(results, client_id=cid)
 
     return jsonify({
         "success": True,
@@ -546,7 +547,8 @@ def bulk_enrich():
 
 @app.route("/api/history", methods=["GET"])
 def history():
-    records = storage_mgr.get_history()
+    cid = get_request_client_id()
+    records = storage_mgr.get_history(client_id=cid if cid else None)
     return jsonify({"success": True, "history": records})
 
 @app.route("/api/clear-history", methods=["POST"])
@@ -610,6 +612,7 @@ def gmaps_search():
     # Deduct credits for the actual number of leads extracted (1 credit per lead)
     actual_count = len(leads)
     if actual_count > 0:
+        storage_mgr.save_gmaps_leads(leads, query=query, location=location, client_id=cid)
         ok, bal, msg = check_and_deduct_credits(actual_count, f"G-Maps Leads Extracted: {query} in {location} ({actual_count} leads)")
     else:
         cl = client_manager.get_client(cid) if cid not in ("admin", "superadmin") else None
@@ -674,6 +677,8 @@ def linkedin_sales_nav_search():
     )
 
     actual_count = len(leads)
+    if actual_count > 0:
+        storage_mgr.save_linkedin_leads(leads, query=f"{role} {industry} {location}".strip(), client_id=cid)
     ok, bal, msg = check_and_deduct_credits(actual_count, f"LinkedIn Sales Nav Leads: {role} in {industry} ({actual_count} leads)")
 
     # Save into SQLite database
