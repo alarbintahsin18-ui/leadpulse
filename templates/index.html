@@ -2064,15 +2064,15 @@
       <div class="bg-gray-950 border border-gray-800 rounded-2xl p-4 space-y-2.5">
         <div class="text-xs font-bold text-white"><i class="fa-solid fa-lock text-amber-400 mr-1"></i> Free Tier Feature Locks</div>
         <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
-          <input type="checkbox" id="admLockSalesNav" class="w-4 h-4 accent-amber-500 rounded">
+          <input type="checkbox" id="admLockSalesNav" checked class="w-4 h-4 accent-amber-500 rounded">
           <span>Lock LinkedIn Sales Navigator for Free Users</span>
         </label>
         <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
-          <input type="checkbox" id="admLockVerifier" class="w-4 h-4 accent-amber-500 rounded">
+          <input type="checkbox" id="admLockVerifier" checked class="w-4 h-4 accent-amber-500 rounded">
           <span>Lock Real-Time Email Verifier for Free Users</span>
         </label>
         <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
-          <input type="checkbox" id="admLockOutreach" class="w-4 h-4 accent-amber-500 rounded">
+          <input type="checkbox" id="admLockOutreach" checked class="w-4 h-4 accent-amber-500 rounded">
           <span>Lock AI Cold Outreach for Free Users</span>
         </label>
       </div>
@@ -3653,10 +3653,10 @@ Body: {"query": "Dentist", "location": "Dhaka", "limit": 10}</pre>
    const isPaid = (activeClientId === 'admin' || activeClientId === 'superadmin') || (cl && (cl.is_paid || cl.plan === 'premium' || cl.plan === 'pro')) || (window.activeClient && (window.activeClient.is_paid || window.activeClient.plan === 'premium'));
    if (isPaid) return false;
    const cfg = window.liveSiteConfig || {};
-   if (featureKey === 'sales_nav') return Boolean(cfg.lock_sales_nav);
-   if (featureKey === 'verifier') return Boolean(cfg.lock_verifier);
-   if (featureKey === 'outreach') return Boolean(cfg.lock_outreach);
-   return false;
+   if (featureKey === 'sales_nav') return cfg.lock_sales_nav !== false;
+   if (featureKey === 'verifier') return cfg.lock_verifier !== false;
+   if (featureKey === 'outreach') return cfg.lock_outreach !== false;
+   return true;
  }
 
  // Tab Switching & Workflow Wizard Controller
@@ -7237,9 +7237,13 @@ function openSalesNavOutreachLead(idx) {
  }
 
  function getActiveAuthHeaders() {
+ const cl = (typeof allClientsList !== 'undefined' && Array.isArray(allClientsList)) ? allClientsList.find(c => c.id === activeClientId) : null;
+ const cObj = window.activeClient || cl || {};
  return {
  'Content-Type': 'application/json',
- 'X-Client-Id': activeClientId
+ 'X-Client-Id': activeClientId,
+ 'X-Client-Email': cObj.email || '',
+ 'X-Client-Name': cObj.name || ''
  };
  }
 

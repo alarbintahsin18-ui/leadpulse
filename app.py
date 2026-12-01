@@ -71,7 +71,20 @@ def get_request_client_id():
             pass
     if not cid:
         cid = request.args.get("client_id")
-    return (cid or "").strip()
+    cid = (cid or "").strip()
+
+    # 3. Vercel cold-container safety net: auto-rehydrate client if missing from ephemeral /tmp
+    if cid and cid not in ("admin", "superadmin") and not client_manager.get_client(cid):
+        hdr_email = (request.headers.get("X-Client-Email") or "").strip().lower()
+        hdr_name = (request.headers.get("X-Client-Name") or "").strip()
+        if hdr_email:
+            cl, _, _, _ = client_manager.get_or_create_google_client(
+                email=hdr_email,
+                name=hdr_name or hdr_email.split("@")[0]
+            )
+            if cl and cl.get("id"):
+                return cl.get("id")
+    return cid
 
 def check_and_deduct_credits(cost, reason="Service Usage"):
     """
@@ -105,12 +118,12 @@ def check_feature_access(feature_name):
     if not is_paid:
         st = payment_manager._load_site_settings()
         lock_map = {
-            "email_verifier": bool(st.get("lock_verifier", False)),
-            "outreach_mailer": bool(st.get("lock_outreach", False)),
-            "sales_navigator": bool(st.get("lock_sales_nav", False)),
+            "email_verifier": bool(st.get("lock_verifier", True)),
+            "outreach_mailer": bool(st.get("lock_outreach", True)),
+            "sales_navigator": bool(st.get("lock_sales_nav", True)),
         }
         if lock_map.get(feature_name, False):
-            return False, "🔒 This feature is currently locked for free accounts. Please upgrade your plan via bKash or Nagad to unlock."
+            return False, "🔒 This feature is exclusively for Premium subscribers. Free 250 credits cover Lead Extractor (G-Maps & Search). Upgrade via bKash or Nagad to unlock."
     return True, "OK"
 
 def decode_google_jwt(jwt_token):
@@ -285,7 +298,7 @@ def auth_me():
 def add_cors_headers(response):
     response.headers["Access-Control-Allow-Origin"] = "*"
     response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
-    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, X-Client-Id, X-API-Key"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, X-Client-Id, X-API-Key, X-Client-Email, X-Client-Name"
     return response
 
 @app.route("/")
@@ -1602,9 +1615,9 @@ def get_public_site_config():
         "referral_inviter_bonus": int(st.get("referral_inviter_bonus", 100)),
         "referral_friend_bonus": int(st.get("referral_friend_bonus", 50)),
         "referral_commission_pct": int(st.get("referral_commission_pct", 20)),
-        "lock_sales_nav": bool(st.get("lock_sales_nav", False)),
-        "lock_verifier": bool(st.get("lock_verifier", False)),
-        "lock_outreach": bool(st.get("lock_outreach", False)),
+        "lock_sales_nav": bool(st.get("lock_sales_nav", True)),
+        "lock_verifier": bool(st.get("lock_verifier", True)),
+        "lock_outreach": bool(st.get("lock_outreach", True)),
         "announcement_text": st.get("announcement_text", "")
     })
     resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
@@ -1696,9 +1709,9 @@ def admin_all_settings():
         "referral_inviter_bonus": int(st.get("referral_inviter_bonus", 100)),
         "referral_friend_bonus": int(st.get("referral_friend_bonus", 50)),
         "referral_commission_pct": int(st.get("referral_commission_pct", 20)),
-        "lock_sales_nav": bool(st.get("lock_sales_nav", False)),
-        "lock_verifier": bool(st.get("lock_verifier", False)),
-        "lock_outreach": bool(st.get("lock_outreach", False)),
+        "lock_sales_nav": bool(st.get("lock_sales_nav", True)),
+        "lock_verifier": bool(st.get("lock_verifier", True)),
+        "lock_outreach": bool(st.get("lock_outreach", True)),
         "announcement_text": st.get("announcement_text", "")
     })
     resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
