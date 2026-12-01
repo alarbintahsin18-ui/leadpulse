@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" fill="none">
+  <defs>
+    <!-- Deep Matte Obsidian Studio Backdrop -->
+    <radialGradient id="bgGlow" cx="50%" cy="44%" r="60%">
+      <stop offset="0%" stop-color="#111B2E"/>
+      <stop offset="55%" stop-color="#090D18"/>
+      <stop offset="100%" stop-color="#05080F"/>
+    </radialGradient>
+
+    <!-- Primary Emerald-to-Cyan Architectural Gradient -->
+    <linearGradient id="emeraldCyan" x1="220" y1="220" x2="780" y2="780" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6EE7B7"/>
+      <stop offset="45%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+
+    <!-- Secondary Deep Teal Shadow Facet (for folded ribbon depth) -->
+    <linearGradient id="tealFacet" x1="260" y1="540" x2="760" y2="780" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#0E7490"/>
+    </linearGradient>
+
+    <!-- Platinum Highlight for Precision Apex -->
+    <linearGradient id="platinumEdge" x1="560" y1="220" x2="760" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#A7F3D0"/>
+    </linearGradient>
+
+    <!-- Subtle Soft Drop Shadow for Depth -->
+    <filter id="softElevation" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="18" stdDeviation="24" flood-color="#000000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <!-- 1:1 Studio Canvas -->
+  <rect width="1024" height="1024" fill="url(#bgGlow)"/>
+
+  <!-- Subtle Geometric Hairline Grid Ring (Optical Framing) -->
+  <circle cx="512" cy="512" r="356" stroke="#1E293B" stroke-width="1.5" stroke-opacity="0.55"/>
+  <circle cx="512" cy="512" r="284" stroke="#10B981" stroke-width="1" stroke-opacity="0.14"/>
+
+  <!-- Pure Iconic Mark (Zero Text) — Golden-Ratio Folded "L" + Forward Vector -->
+  <g filter="url(#softElevation)">
+    <!-- Vertical Pillar of the L with 45-degree Swiss Bevel -->
+    <path d="M296 276C296 258.327 310.327 244 328 244H408C425.673 244 440 258.327 440 276V616L296 760V276Z" fill="url(#emeraldCyan)"/>
+
+    <!-- Horizontal Base Bar with Optical Fold Shadow -->
+    <path d="M296 760L440 616H716C733.673 616 748 630.327 748 648V728C748 745.673 733.673 760 716 760H296Z" fill="url(#tealFacet)"/>
+
+    <!-- Crisp Top Highlight Edge on Base Bar -->
+    <path d="M368 688L440 616H716C733.673 616 748 630.327 748 648V688H368Z" fill="url(#emeraldCyan)" fill-opacity="0.88"/>
+
+    <!-- Forward Precision Radar / Growth Vector Blade (45-degree diagonal) -->
+    <path d="M484 532L668 348C680.5 335.5 700.7 335.5 713.2 348L736 370.8C748.5 383.3 748.5 403.5 736 416L552 600L484 532Z" fill="url(#platinumEdge)"/>
+
+    <!-- Precision Target Diamond Node (Top-Right) -->
+    <rect x="652" y="236" width="108" height="108" rx="26" transform="rotate(45 706 290)" fill="url(#emeraldCyan)"/>
+    <circle cx="706" cy="290" r="20" fill="#070B14"/>
+  </g>
+</svg>
