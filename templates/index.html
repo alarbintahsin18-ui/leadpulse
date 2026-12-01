@@ -1653,6 +1653,10 @@
  <i class="fa-solid fa-user-plus"></i>
  <span>+ Add New Client</span>
  </button>
+ <button onclick="adminDeleteAllLeads()" class="px-3.5 py-2.5 rounded-xl bg-red-950/70 hover:bg-red-600 text-red-300 hover:text-white font-bold text-xs transition flex items-center gap-1.5 border border-red-500/40 cursor-pointer" title="Permanently delete all extracted leads & archive">
+ <i class="fa-solid fa-trash-can"></i>
+ <span>Delete All Leads</span>
+ </button>
  <button onclick="loadAdminAllData()" class="px-3.5 py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold text-xs transition flex items-center gap-1.5 border border-gray-700 cursor-pointer">
  <i class="fa-solid fa-rotate"></i>
  <span>Refresh</span>
@@ -8252,6 +8256,27 @@ function openSalesNavOutreachLead(idx) {
  }
  } catch (e) {
  showToast("Error deleting client: " + e, "error");
+ }
+ }
+
+ async function adminDeleteAllLeads() {
+ if (!confirm("WARNING: Are you sure you want to permanently delete ALL extracted leads and archive records? This cannot be undone!")) return;
+ try {
+ const res = await fetch('/api/admin/leads/delete-all', {
+ method: 'POST',
+ headers: { 'Content-Type': 'application/json', 'X-Client-Id': activeClientId || 'admin' }
+ });
+ const d = await res.json();
+ if (d.success) {
+ showToast(`🗑️ ${d.message}`, "success");
+ try { localStorage.removeItem('tsh_gmaps_leads'); } catch(e) {}
+ if (typeof loadHistory === 'function') await loadHistory();
+ if (typeof populateDashboardMetrics === 'function') populateDashboardMetrics();
+ } else {
+ showToast("Failed: " + (d.message || "Unknown error"), "error");
+ }
+ } catch (e) {
+ showToast("Error deleting leads: " + e, "error");
  }
  }
 

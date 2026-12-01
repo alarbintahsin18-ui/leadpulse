@@ -1111,6 +1111,24 @@ def admin_update_client_route():
     )
     return jsonify({"success": ok, "client": cl, "message": msg})
 
+@app.route("/api/admin/leads/delete-all", methods=["POST"])
+def admin_delete_all_leads_route():
+    cid = get_request_client_id()
+    if cid not in ("admin", "superadmin", ""):
+        return jsonify({"success": False, "message": "Unauthorized"}), 403
+    try:
+        storage_mgr.clear_history()
+    except Exception as e:
+        print("[!] Storage clear error:", e)
+    try:
+        conn = database.get_db_connection()
+        conn.execute("DELETE FROM enriched_leads")
+        conn.commit()
+        conn.close()
+    except Exception as e:
+        print("[!] SQLite enriched_leads clear error:", e)
+    return jsonify({"success": True, "message": "All extracted leads & archive records deleted permanently!"})
+
 # ══════════════════════════════════════════════════════════════════
 # UDDOKTAPAY AUTOMATED PAYMENT GATEWAY (BKASH, NAGAD, ROCKET)
 # ══════════════════════════════════════════════════════════════════
