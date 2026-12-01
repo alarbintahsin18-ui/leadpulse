@@ -2064,15 +2064,15 @@
       <div class="bg-gray-950 border border-gray-800 rounded-2xl p-4 space-y-2.5">
         <div class="text-xs font-bold text-white"><i class="fa-solid fa-lock text-amber-400 mr-1"></i> Free Tier Feature Locks</div>
         <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
-          <input type="checkbox" id="admLockSalesNav" checked class="w-4 h-4 accent-amber-500 rounded">
+          <input type="checkbox" id="admLockSalesNav" class="w-4 h-4 accent-amber-500 rounded">
           <span>Lock LinkedIn Sales Navigator for Free Users</span>
         </label>
         <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
-          <input type="checkbox" id="admLockVerifier" checked class="w-4 h-4 accent-amber-500 rounded">
+          <input type="checkbox" id="admLockVerifier" class="w-4 h-4 accent-amber-500 rounded">
           <span>Lock Real-Time Email Verifier for Free Users</span>
         </label>
         <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
-          <input type="checkbox" id="admLockOutreach" checked class="w-4 h-4 accent-amber-500 rounded">
+          <input type="checkbox" id="admLockOutreach" class="w-4 h-4 accent-amber-500 rounded">
           <span>Lock AI Cold Outreach for Free Users</span>
         </label>
       </div>
@@ -3648,6 +3648,17 @@ Body: {"query": "Dentist", "location": "Dhaka", "limit": 10}</pre>
   }
  });
 
+ function isFeatureLockedForUser(featureKey) {
+   const cl = (typeof allClientsList !== 'undefined' && Array.isArray(allClientsList)) ? allClientsList.find(c => c.id === activeClientId) : null;
+   const isPaid = (activeClientId === 'admin' || activeClientId === 'superadmin') || (cl && (cl.is_paid || cl.plan === 'premium' || cl.plan === 'pro')) || (window.activeClient && (window.activeClient.is_paid || window.activeClient.plan === 'premium'));
+   if (isPaid) return false;
+   const cfg = window.liveSiteConfig || {};
+   if (featureKey === 'sales_nav') return Boolean(cfg.lock_sales_nav);
+   if (featureKey === 'verifier') return Boolean(cfg.lock_verifier);
+   if (featureKey === 'outreach') return Boolean(cfg.lock_outreach);
+   return false;
+ }
+
  // Tab Switching & Workflow Wizard Controller
  function switchTab(tabId) {
  const tid = (tabId || '').toLowerCase();
@@ -3659,11 +3670,9 @@ Body: {"query": "Dentist", "location": "Dhaka", "limit": 10}</pre>
  return;
  }
 
- const cl = (typeof allClientsList !== 'undefined' && Array.isArray(allClientsList)) ? allClientsList.find(c => c.id === activeClientId) : null;
- const isPaid = (activeClientId === 'admin' || activeClientId === 'superadmin') || (cl && (cl.is_paid || cl.plan === 'premium' || cl.plan === 'pro')) || (window.activeClient && (window.activeClient.is_paid || window.activeClient.plan === 'premium'));
- if (!isPaid && tid === 'outreach') {
+ if (tid === 'outreach' && isFeatureLockedForUser('outreach')) {
  openPricingModal();
- showToast("📬 Cold Outreach & Bulk Sender is a PRO feature. Upgrade your plan to send automated multi-step sequences!", "info");
+ showToast("📬 Cold Outreach & Bulk Sender is locked for free accounts. Upgrade your plan to unlock!", "info");
  return;
  }
  if (tabId && tabId.toLowerCase() === 'clients' && activeClientId !== 'admin') {
@@ -4540,12 +4549,11 @@ Body: {"query": "Dentist", "location": "Dhaka", "limit": 10}</pre>
  let limit = limitSelect ? parseInt(limitSelect.value) || 25 : 25;
  const cl = (typeof allClientsList !== 'undefined' && Array.isArray(allClientsList)) ? allClientsList.find(c => c.id === activeClientId) : null;
  const isPaid = (activeClientId === 'admin' || activeClientId === 'superadmin') || (cl && (cl.is_paid || cl.plan === 'premium' || cl.plan === 'pro')) || (window.activeClient && (window.activeClient.is_paid || window.activeClient.plan === 'premium'));
- if (!isPaid && limit > 25) {
- limit = 25;
- if (limitSelect) limitSelect.value = "25";
- openPricingModal();
- showToast("🔒 Free plan allows up to 25 leads per batch. Upgrade to Premium for 50 or 100 leads per batch.", "info");
- return;
+ const freeMax = Number((window.liveSiteConfig && window.liveSiteConfig.free_batch_limit) || 25);
+ if (!isPaid && limit > freeMax) {
+ limit = freeMax;
+ if (limitSelect) limitSelect.value = String(freeMax);
+ showToast(`Free trial runs up to ${freeMax} leads per batch — extracting ${freeMax} leads now!`, "info");
  }
 
  btn.disabled = true;
@@ -4759,12 +4767,9 @@ Body: {"query": "Dentist", "location": "Dhaka", "limit": 10}</pre>
     return;
   }
 
-  const cl = (typeof allClientsList !== 'undefined' && Array.isArray(allClientsList)) ? allClientsList.find(c => c.id === activeClientId) : null;
-  const isPaid = (activeClientId === 'admin' || activeClientId === 'superadmin') || (cl && (cl.is_paid || cl.plan === 'premium' || cl.plan === 'pro')) || (window.activeClient && (window.activeClient.is_paid || window.activeClient.plan === 'premium'));
-  
-  if (!isPaid) {
+  if (isFeatureLockedForUser('sales_nav')) {
     openPricingModal();
-    showToast("🔒 LinkedIn Sales Navigator is exclusively for Premium subscribers. Please upgrade your plan to unlock.", "info");
+    showToast("🔒 LinkedIn Sales Navigator is locked for free accounts. Please upgrade your plan to unlock.", "info");
     return;
   }
 
@@ -5221,11 +5226,9 @@ function openSalesNavOutreachLead(idx) {
  }
 
  async function verifyAllGmapsEmails() {
- const cl = (typeof allClientsList !== 'undefined' && Array.isArray(allClientsList)) ? allClientsList.find(c => c.id === activeClientId) : null;
- const isPaid = (activeClientId === 'admin' || activeClientId === 'superadmin') || (cl && (cl.is_paid || cl.plan === 'premium' || cl.plan === 'pro')) || (window.activeClient && (window.activeClient.is_paid || window.activeClient.plan === 'premium'));
- if (!isPaid) {
+ if (isFeatureLockedForUser('verifier')) {
  openPricingModal();
- showToast("🔒 Email Verifier Premium Client Users। lock bKash Nagad TOP-UP ।", "info");
+ showToast("🔒 Email Verifier is locked for free accounts. Upgrade via bKash/Nagad to unlock!", "info");
  return;
  }
 
@@ -5671,11 +5674,9 @@ function openSalesNavOutreachLead(idx) {
  }
 
  async function generateAllPersonalizedOutreachEmails() {
- const cl = (typeof allClientsList !== 'undefined' && Array.isArray(allClientsList)) ? allClientsList.find(c => c.id === activeClientId) : null;
- const isPaid = (activeClientId === 'admin' || activeClientId === 'superadmin') || (cl && (cl.is_paid || cl.plan === 'premium' || cl.plan === 'pro')) || (window.activeClient && (window.activeClient.is_paid || window.activeClient.plan === 'premium'));
- if (!isPaid) {
+ if (isFeatureLockedForUser('outreach')) {
  openPricingModal();
- showToast("🔒 Outreach Premium Client Users। lock bKash Nagad TOP-UP ।", "info");
+ showToast("🔒 Outreach is locked for free accounts. Upgrade via bKash/Nagad to unlock!", "info");
  return;
  }
 
@@ -6227,11 +6228,9 @@ function openSalesNavOutreachLead(idx) {
  }
 
  function sendAllGmapsLeadsToOutreach() {
- const cl = (typeof allClientsList !== 'undefined' && Array.isArray(allClientsList)) ? allClientsList.find(c => c.id === activeClientId) : null;
- const isPaid = (activeClientId === 'admin' || activeClientId === 'superadmin') || (cl && (cl.is_paid || cl.plan === 'premium' || cl.plan === 'pro')) || (window.activeClient && (window.activeClient.is_paid || window.activeClient.plan === 'premium'));
- if (!isPaid) {
+ if (isFeatureLockedForUser('outreach')) {
  openPricingModal();
- showToast("🔒 Outreach Premium Client Users। lock bKash Nagad TOP-UP ।", "info");
+ showToast("🔒 Outreach is locked for free accounts. Upgrade via bKash/Nagad to unlock!", "info");
  return;
  }
  if (window.activeSelectedAgencyOffer) {
@@ -7433,26 +7432,30 @@ function openSalesNavOutreachLead(idx) {
  const cl = allClientsList.find(c => c.id === activeClientId);
  const isPaid = (activeClientId === 'admin') || (cl && cl.is_paid) || (window.activeClient && window.activeClient.is_paid);
 
+ const lockSales = isFeatureLockedForUser('sales_nav');
+ const lockVer = isFeatureLockedForUser('verifier');
+ const lockOut = isFeatureLockedForUser('outreach');
+
  const salesNavTab = document.getElementById('navTabSalesNav');
  if (salesNavTab) {
-   salesNavTab.innerHTML = !isPaid 
+   salesNavTab.innerHTML = lockSales
      ? '<i class="fa-brands fa-linkedin text-[#0A66C2] text-sm"></i> <span>Sales Nav</span> <span class="text-[9px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded-full font-mono border border-amber-500/30">PRO</span>'
      : '<i class="fa-brands fa-linkedin text-[#0A66C2] text-sm"></i> <span>Sales Nav</span>';
  }
  const mSalesNav = document.getElementById('mobileNavTabSalesNav');
  if (mSalesNav) {
-   mSalesNav.innerHTML = !isPaid ? '🔒 Sales Nav (PRO)' : '💼 Sales Nav';
+   mSalesNav.innerHTML = lockSales ? '🔒 Sales Nav (PRO)' : '💼 Sales Nav';
  }
 
  const emailTab = document.getElementById('navTabEmail');
  const outreachTab = document.getElementById('navTabOutreach');
  if (emailTab) {
- emailTab.innerHTML = !isPaid 
+ emailTab.innerHTML = lockVer
  ? '<i class="fa-solid fa-envelope-circle-check text-purple-400 text-sm"></i> <span>Verifier</span> <span class="text-[9px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded-full font-mono border border-amber-500/30">PRO</span>'
  : '<i class="fa-solid fa-envelope-circle-check text-purple-400 text-sm"></i> <span>Verifier</span>';
  }
  if (outreachTab) {
- outreachTab.innerHTML = !isPaid 
+ outreachTab.innerHTML = lockOut
  ? '<i class="fa-solid fa-paper-plane text-pink-400 text-sm"></i> <span>Outreach</span> <span class="text-[9px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded-full font-mono border border-amber-500/30">PRO</span>'
  : '<i class="fa-solid fa-paper-plane text-pink-400 text-sm"></i> <span>Outreach</span>';
  }
@@ -7460,38 +7463,38 @@ function openSalesNavOutreachLead(idx) {
  const mEmail = document.getElementById('mobileNavTabEmail');
  const mOutreach = document.getElementById('mobileNavTabOutreach');
  if (mEmail) {
- mEmail.innerHTML = !isPaid ? '🔒 Verifier (PRO)' : '🛡️ Verifier';
+ mEmail.innerHTML = lockVer ? '🔒 Verifier (PRO)' : '🛡️ Verifier';
  }
  if (mOutreach) {
- mOutreach.innerHTML = !isPaid ? '🔒 Outreach (PRO)' : '✉️ Outreach';
+ mOutreach.innerHTML = lockOut ? '🔒 Outreach (PRO)' : '✉️ Outreach';
  }
 
  const gVerify = document.getElementById('btnGuidedVerify');
  const gOutreach = document.getElementById('btnGuidedOutreach');
  if (gVerify) {
- gVerify.innerHTML = !isPaid 
+ gVerify.innerHTML = lockVer
  ? '<i class="fa-solid fa-lock text-amber-400"></i> <span>Step 2: Verify Emails (🔒 PRO)</span>'
  : '<i class="fa-solid fa-shield-halved"></i> <span>Step 2: Verify Emails (1-Click)</span>';
  }
  if (gOutreach) {
- gOutreach.innerHTML = !isPaid 
+ gOutreach.innerHTML = lockOut
  ? '<i class="fa-solid fa-lock text-amber-400"></i> <span>Step 3: Send to Outreach (🔒 PRO)</span>'
  : '<i class="fa-solid fa-paper-plane"></i> <span>Step 3: Send to AI Outreach ➔</span>';
-  const sNavBanner = document.getElementById('salesNavProBanner');
-  if (sNavBanner) {
-    if (!isPaid) sNavBanner.classList.remove('hidden');
-    else sNavBanner.classList.add('hidden');
-  }
-  const sNavPrev = document.getElementById('salesNavFreemiumPreview');
-  if (sNavPrev) {
-    if (!isPaid) sNavPrev.classList.remove('hidden');
-    else sNavPrev.classList.add('hidden');
-  }
-  const emPrev = document.getElementById('emailVerifierFreemiumPreview');
-  if (emPrev) {
-    if (!isPaid) emPrev.classList.remove('hidden');
-    else emPrev.classList.add('hidden');
-  }
+ }
+ const sNavBanner = document.getElementById('salesNavProBanner');
+ if (sNavBanner) {
+   if (lockSales) sNavBanner.classList.remove('hidden');
+   else sNavBanner.classList.add('hidden');
+ }
+ const sNavPrev = document.getElementById('salesNavFreemiumPreview');
+ if (sNavPrev) {
+   if (!isPaid) sNavPrev.classList.remove('hidden');
+   else sNavPrev.classList.add('hidden');
+ }
+ const emPrev = document.getElementById('emailVerifierFreemiumPreview');
+ if (emPrev) {
+   if (!isPaid) emPrev.classList.remove('hidden');
+   else emPrev.classList.add('hidden');
  }
  }
 
@@ -8452,6 +8455,7 @@ async function loadAgencyBranding() {
       const nQrSt = document.getElementById('adminNagadQrStatus');
       if (nQrSt && d.nagad_qr) nQrSt.innerHTML = '<span class="text-emerald-400 font-bold">✓ QR Uploaded & Active</span>';
       if (typeof updatePaymentQrDisplay === 'function') updatePaymentQrDisplay();
+    if (typeof updateFeatureLockUI === 'function') updateFeatureLockUI();
     }
   } catch(e) {
     console.error("Error loading branding:", e);
@@ -8939,6 +8943,7 @@ async function loadSiteConfig() {
     }
 
     if (typeof updatePaymentQrDisplay === 'function') updatePaymentQrDisplay();
+    if (typeof updateFeatureLockUI === 'function') updateFeatureLockUI();
   } catch (e) {
     console.error("Error loading live site config:", e);
   }

@@ -105,12 +105,12 @@ def check_feature_access(feature_name):
     if not is_paid:
         st = payment_manager._load_site_settings()
         lock_map = {
-            "email_verifier": bool(st.get("lock_verifier", True)),
-            "outreach_mailer": bool(st.get("lock_outreach", True)),
-            "sales_navigator": bool(st.get("lock_sales_nav", True)),
+            "email_verifier": bool(st.get("lock_verifier", False)),
+            "outreach_mailer": bool(st.get("lock_outreach", False)),
+            "sales_navigator": bool(st.get("lock_sales_nav", False)),
         }
         if lock_map.get(feature_name, False):
-            return False, "🔒 This feature is exclusively for Premium subscribers. Please upgrade your plan via bKash or Nagad to unlock."
+            return False, "🔒 This feature is currently locked for free accounts. Please upgrade your plan via bKash or Nagad to unlock."
     return True, "OK"
 
 def decode_google_jwt(jwt_token):
@@ -649,13 +649,17 @@ def linkedin_sales_nav_search():
         }), 401
 
     is_paid = client_manager.is_client_paid(cid)
-    # Strictly locked for free users!
-    if cid not in ("admin", "superadmin") and not is_paid:
+    ok_feat, msg_feat = check_feature_access("sales_navigator")
+    if not ok_feat:
         return jsonify({
             "success": False,
-            "message": "LinkedIn Sales Navigator is a PRO feature. Upgrade to Premium to unlock.",
+            "message": msg_feat,
             "requires_pro": True
         }), 403
+
+    free_batch_limit = int(payment_manager._load_site_settings().get("free_batch_limit", 25))
+    if not is_paid and limit > free_batch_limit:
+        limit = free_batch_limit
 
     if cid not in ("admin", "superadmin"):
         cl = client_manager.get_client(cid)
@@ -1598,9 +1602,9 @@ def get_public_site_config():
         "referral_inviter_bonus": int(st.get("referral_inviter_bonus", 100)),
         "referral_friend_bonus": int(st.get("referral_friend_bonus", 50)),
         "referral_commission_pct": int(st.get("referral_commission_pct", 20)),
-        "lock_sales_nav": bool(st.get("lock_sales_nav", True)),
-        "lock_verifier": bool(st.get("lock_verifier", True)),
-        "lock_outreach": bool(st.get("lock_outreach", True)),
+        "lock_sales_nav": bool(st.get("lock_sales_nav", False)),
+        "lock_verifier": bool(st.get("lock_verifier", False)),
+        "lock_outreach": bool(st.get("lock_outreach", False)),
         "announcement_text": st.get("announcement_text", "")
     })
     resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
@@ -1692,9 +1696,9 @@ def admin_all_settings():
         "referral_inviter_bonus": int(st.get("referral_inviter_bonus", 100)),
         "referral_friend_bonus": int(st.get("referral_friend_bonus", 50)),
         "referral_commission_pct": int(st.get("referral_commission_pct", 20)),
-        "lock_sales_nav": bool(st.get("lock_sales_nav", True)),
-        "lock_verifier": bool(st.get("lock_verifier", True)),
-        "lock_outreach": bool(st.get("lock_outreach", True)),
+        "lock_sales_nav": bool(st.get("lock_sales_nav", False)),
+        "lock_verifier": bool(st.get("lock_verifier", False)),
+        "lock_outreach": bool(st.get("lock_outreach", False)),
         "announcement_text": st.get("announcement_text", "")
     })
     resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
