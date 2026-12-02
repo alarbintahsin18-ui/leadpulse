@@ -8426,7 +8426,7 @@ async function openReferralModal() {
       const linkInput = document.getElementById('referralLinkInput');
       if (linkInput) linkInput.value = stats.referral_link || '';
       const invitedEl = document.getElementById('refTotalInvited');
-      if (invitedEl) invitedEl.innerText = stats.invited_count || '0';
+      if (invitedEl) invitedEl.innerText = stats.invited_count ?? stats.total_referred ?? '0';
       const creditsEl = document.getElementById('refTotalCreditsEarned');
       if (creditsEl) creditsEl.innerText = `${stats.bonus_credits_earned || 0} Cr`;
     }
@@ -9254,7 +9254,12 @@ async function saveAdminMasterSettings() {
     });
     const d = await res.json();
     if (d.success) {
-      showToast(`✅ ${d.message}`, "success");
+      const isLiveHost = !['127.0.0.1', 'localhost'].includes(window.location.hostname);
+      if (isLiveHost && d.cloud_synced === false) {
+        showToast(`⚠️ ${d.message}`, "error");
+      } else {
+        showToast(`✅ ${d.message}`, "success");
+      }
       const passEl = document.getElementById('admNewPasscode');
       if (passEl) passEl.value = '';
       await loadSiteConfig();

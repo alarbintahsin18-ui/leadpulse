@@ -404,7 +404,10 @@ def get_or_create_google_client(email, name="", picture="", device_id="", ip_add
     referrer = None
     if ref_code:
         clean_ref = ref_code.strip().upper()
-        referrer = next((c for c in clients if c.get("referral_code", "").upper() == clean_ref or f"LP-{c.get('id', '')[-6:].upper()}" == clean_ref), None)
+        if clean_ref == "LP-ADMIN":
+            referrer = {"id": "admin", "name": "Super Admin", "company": "Leadzio Admin"}
+        else:
+            referrer = next((c for c in clients if c.get("referral_code", "").upper() == clean_ref or f"LP-{c.get('id', '')[-6:].upper()}" == clean_ref), None)
 
     # Register new client
     client_id = f"cli_{uuid.uuid4().hex[:8]}"
@@ -438,15 +441,16 @@ def get_or_create_google_client(email, name="", picture="", device_id="", ip_add
         # Referral Welcome Bonus (admin-configured)
         if referrer:
             new_client["credits"] += ref_friend_bonus
-            # Reward Referrer
-            referrer["credits"] = int(referrer.get("credits", 0)) + ref_inviter_bonus
+            # Reward Referrer (if non-admin client)
+            if referrer.get("id") != "admin":
+                referrer["credits"] = int(referrer.get("credits", 0)) + ref_inviter_bonus
             data.setdefault("transactions", []).insert(0, {
                 "id": str(uuid.uuid4())[:8],
                 "client_id": referrer["id"],
                 "client_name": referrer.get("company", referrer.get("name")),
                 "type": "credit_add",
                 "amount": ref_inviter_bonus,
-                "balance_after": referrer["credits"],
+                "balance_after": referrer.get("credits", 999999),
                 "reason": f"🎁 Referral Bonus: {new_client['name']} signed up with your invite link!",
                 "timestamp": now_str
             })
@@ -629,6 +633,31 @@ def get_referral_stats(client_id):
     """Returns referral code, link, invited users count, and earned bonuses."""
     data = load_clients_data()
     clients = data.get("clients", [])
+    if client_id in ("admin", "superadmin"):
+        ref_code = "LP-ADMIN"
+        referred = [
+            {
+                "id": c.get("id"),
+                "name": c.get("name", "User"),
+                "created_at": c.get("created_at"),
+                "is_paid": bool(c.get("is_paid"))
+            }
+            for c in clients if c.get("referred_by") == "admin"
+        ]
+        all_txs = data.get("transactions", [])
+        bonus_earned = sum(
+            t.get("amount", 0) for t in all_txs
+            if t.get("client_id") == "admin" and ("Referral" in t.get("reason", "") or "referral" in t.get("reason", ""))
+        )
+        return {
+            "success": True,
+            "referral_code": ref_code,
+            "invited_count": len(referred),
+            "total_referred": len(referred),
+            "bonus_credits_earned": bonus_earned,
+            "referred_users": referred
+        }
+
     cl = next((c for c in clients if c.get("id") == client_id), None)
     if not cl:
         return {"success": False, "message": "Client not found"}
@@ -658,6 +687,7 @@ def get_referral_stats(client_id):
     return {
         "success": True,
         "referral_code": ref_code,
+        "invited_count": len(referred),
         "total_referred": len(referred),
         "bonus_credits_earned": bonus_earned,
         "referred_users": referred

@@ -1742,7 +1742,9 @@ def admin_all_settings():
                 "expires_at": str(po.get("expires_at", "")).strip()
             }
 
-        payment_manager._save_site_settings(st)
+        saved_ok = payment_manager._save_site_settings(st)
+        if not saved_ok:
+            return jsonify({"success": False, "message": "Failed to sync settings to Cloud Database (check FIREBASE_DB_URL)."}), 500
 
         # 5. Optional Master Admin Passcode Change
         new_pass = (data.get("new_admin_passcode") or "").strip()
@@ -1753,9 +1755,17 @@ def admin_all_settings():
             client_manager.save_clients_data(cdata)
             pass_msg = " Admin passcode also updated!"
 
+        cloud_ok = payment_manager.has_cloud_db()
+        if os.environ.get("VERCEL") and not cloud_ok:
+            return jsonify({
+                "success": True,
+                "cloud_synced": False,
+                "message": f"Saved temporarily, but FIREBASE_DB_URL is not set on Vercel so changes won't persist across reloads!{pass_msg}"
+            })
+
         return jsonify({
             "success": True,
-            "cloud_synced": payment_manager.has_cloud_db(),
+            "cloud_synced": cloud_ok,
             "message": f"All Super Admin settings saved successfully!{pass_msg}"
         })
 
