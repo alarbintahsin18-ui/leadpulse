@@ -166,7 +166,7 @@ def send_html_email(to_email, subject, html_body, async_send=True):
             print(f"[!] Email send error to {to_email}: {e}")
             return False, str(e)
 
-    if async_send:
+    if async_send and not os.environ.get("VERCEL"):
         threading.Thread(target=_dispatch, daemon=True).start()
         return True, "Queued"
     return _dispatch()
