@@ -2906,9 +2906,9 @@
          </div>
        </div>
 
-       <!-- Optional Promo Code Box (Shown when Admin sets a Promo Code) -->
-       <div id="checkoutPromoRow" class="hidden flex items-center gap-2">
-         <input type="text" id="checkoutPromoInput" placeholder="Enter Promo Code (e.g. FIRST50)" class="flex-1 bg-gray-900 border border-amber-500/40 focus:border-amber-400 text-amber-300 px-3 py-2 rounded-xl text-xs font-mono uppercase focus:outline-none" />
+       <!-- Promo Code Box (Always Visible in Checkout) -->
+       <div id="checkoutPromoRow" class="flex items-center gap-2">
+         <input type="text" id="checkoutPromoInput" placeholder="Promo Code (e.g. LAUNCH40)" class="flex-1 bg-gray-900 border border-amber-500/40 focus:border-amber-400 text-amber-300 px-3 py-2 rounded-xl text-xs font-mono uppercase focus:outline-none" />
          <button type="button" onclick="applyCheckoutPromoCode()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs transition cursor-pointer shrink-0">Apply</button>
        </div>
 
@@ -8915,16 +8915,8 @@ function refreshCheckoutOfferDisplay() {
   const promoInput = document.getElementById('checkoutPromoInput');
   const enteredCode = (promoInput ? promoInput.value : '').trim().toUpperCase();
 
-  // Show promo input row only if Admin configured a Promo Code for this active offer
-  const targetMatches = (offer.target_pkg === 'all' || offer.target_pkg === pkgId);
-  const eligibleFirst = (!offer.first_time_only || cfg.is_first_time_buyer !== false);
-  if (promoRow) {
-    if (offer.is_active && offer.promo_code && targetMatches && eligibleFirst) {
-      promoRow.classList.remove('hidden');
-    } else {
-      promoRow.classList.add('hidden');
-    }
-  }
+  // Always show Promo Code box in checkout so users can apply LAUNCH40 or any Admin code
+  if (promoRow) promoRow.classList.remove('hidden');
 
   const pricing = getEffectivePackagePricing(pkgId, enteredCode);
   const priceEl = document.getElementById('checkoutSelectedPkgPrice');

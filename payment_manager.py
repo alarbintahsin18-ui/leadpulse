@@ -63,7 +63,18 @@ def get_live_packages():
 def get_live_offer():
     """Returns live Promotional / First-Time Offer configuration from config.json."""
     settings = _load_site_settings()
-    raw = settings.get("promo_offer", {}) if isinstance(settings.get("promo_offer"), dict) else {}
+    raw = settings.get("promo_offer") if isinstance(settings.get("promo_offer"), dict) else None
+    if not raw:
+        raw = {
+            "enabled": True,
+            "title": "Global Launch Offer",
+            "target_pkg": "all",
+            "discount_type": "percent",
+            "discount_value": 40,
+            "first_time_only": False,
+            "promo_code": "LAUNCH40",
+            "expires_at": "2027-01-01T23:59:59"
+        }
     enabled = bool(raw.get("enabled", False))
     expires_at = str(raw.get("expires_at", "")).strip()
     expired = False
