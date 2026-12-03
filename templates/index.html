@@ -5497,10 +5497,11 @@ function openSalesNavOutreachLead(idx) {
  try {
  const res = await fetch('/api/verify-bulk-emails', {
  method: 'POST',
- headers: { 'Content-Type': 'application/json' },
+ headers: getActiveAuthHeaders(),
  body: JSON.stringify({ emails: emails })
  });
  const d = await res.json();
+ if (!handleApiResponseCredits(d)) return;
  if (d.success) {
  lastBulkVerifiedResults = d.results;
  renderBulkVerificationResults(d.results);

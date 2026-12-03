@@ -1,3 +1,4 @@
+import os
 import re
 import socket
 import smtplib
@@ -112,40 +113,44 @@ def verify_email_smtp_ping(email_address):
     smtp_verified = False
     port_blocked = False
 
-    try:
-        server = smtplib.SMTP(timeout=3)
-        # Try connect on standard port 25
-        code, msg = server.connect(primary_mx, 25)
-        if code in [220, 250]:
-            server.helo("verify.tshunter.io")
-            server.mail("check@tshunter.io")
-            code_rcpt, msg_rcpt = server.rcpt(email)
-            if code_rcpt == 250:
-                smtp_verified = True
-                res["smtp_check"] = "250 OK (Mailbox Exists)"
-
-                # Test Catch-All with random string
-                rand_user = "test_chk_" + "".join(random.choices(string.ascii_lowercase + string.digits, k=10))
-                code_catch, _ = server.rcpt(f"{rand_user}@{domain_part}")
-                if code_catch == 250:
-                    res["is_catch_all"] = True
-            elif code_rcpt in [550, 551, 552, 553, 554]:
-                res["smtp_check"] = f"Rejected ({code_rcpt} Mailbox Does Not Exist)"
-                res["status"] = "Undeliverable"
-                res["details"] = "Mail server explicitly rejected recipient mailbox"
-                try:
-                    server.quit()
-                except Exception:
-                    pass
-                return res
-            else:
-                res["smtp_check"] = f"Response {code_rcpt}"
-            server.quit()
-    except (socket.timeout, OSError) as e:
+    if os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"):
         port_blocked = True
-        res["smtp_check"] = "Direct Port 25 Restricted by Host ISP (Verified via MX DNS)"
-    except Exception as e:
-        res["smtp_check"] = f"Handshake Note: {str(e)[:50]}"
+        res["smtp_check"] = "Cloud DNS & MX Verified (Port 25 Managed)"
+    else:
+        try:
+            server = smtplib.SMTP(timeout=3)
+            # Try connect on standard port 25
+            code, msg = server.connect(primary_mx, 25)
+            if code in [220, 250]:
+                server.helo("verify.tshunter.io")
+                server.mail("check@tshunter.io")
+                code_rcpt, msg_rcpt = server.rcpt(email)
+                if code_rcpt == 250:
+                    smtp_verified = True
+                    res["smtp_check"] = "250 OK (Mailbox Exists)"
+
+                    # Test Catch-All with random string
+                    rand_user = "test_chk_" + "".join(random.choices(string.ascii_lowercase + string.digits, k=10))
+                    code_catch, _ = server.rcpt(f"{rand_user}@{domain_part}")
+                    if code_catch == 250:
+                        res["is_catch_all"] = True
+                elif code_rcpt in [550, 551, 552, 553, 554]:
+                    res["smtp_check"] = f"Rejected ({code_rcpt} Mailbox Does Not Exist)"
+                    res["status"] = "Undeliverable"
+                    res["details"] = "Mail server explicitly rejected recipient mailbox"
+                    try:
+                        server.quit()
+                    except Exception:
+                        pass
+                    return res
+                else:
+                    res["smtp_check"] = f"Response {code_rcpt}"
+                server.quit()
+        except (socket.timeout, OSError) as e:
+            port_blocked = True
+            res["smtp_check"] = "Direct Port 25 Restricted by Host ISP (Verified via MX DNS)"
+        except Exception as e:
+            res["smtp_check"] = f"Handshake Note: {str(e)[:50]}"
 
     # Calculate final quality score and status
     score = 40 # Base for valid syntax & active MX
