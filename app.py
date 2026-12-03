@@ -1926,43 +1926,158 @@ def view_shareable_audit(audit_id):
     if not rec:
         return "<h2 style='font-family:sans-serif;text-align:center;margin-top:60px;'>Audit Report Not Found</h2>", 404
 
-    def badge(ok, yes_lbl="Active", no_lbl="Missing"):
-        if ok:
-            return f"<span style='color:#34D399;font-weight:700;'>&#10003; {yes_lbl}</span>"
-        return f"<span style='color:#FB7185;font-weight:700;'>&#10005; {no_lbl}</span>"
+    import html as _html
+    biz_name = _html.escape(str(rec.get("name") or "Business"))
+    domain = _html.escape(str(rec.get("domain") or ""))
+    location = _html.escape(str(rec.get("location") or "Local Business"))
+    created_at = _html.escape(str(rec.get("created_at") or ""))
+    buying_reason = _html.escape(str(rec.get("buying_reason") or "Installing conversion tracking pixels and instant WhatsApp lead capture can recover high-intent visitors who leave without booking."))
+    techs = rec.get("tech_names") or []
 
-    score = rec.get("score", 60)
+    has_ssl = bool(rec.get("has_ssl"))
+    has_pixel = bool(rec.get("has_pixel"))
+    has_ga = bool(rec.get("has_ga"))
+    has_wa = bool(rec.get("has_wa"))
+    gaps_count = sum(1 for x in (has_ssl, has_pixel, has_ga, has_wa) if not x)
+    est_uplift = "+35%–45%" if gaps_count >= 3 else ("+20%–30%" if gaps_count >= 1 else "+10%–15%")
+
+    score = int(rec.get("score", 60) or 60)
     score_col = "#34D399" if score >= 80 else ("#FBBF24" if score >= 60 else "#FB7185")
+    grade_lbl = "Strong Foundation" if score >= 80 else ("Needs Optimization" if score >= 60 else "High Revenue Leak")
+    dash_offset = round(339.29 * (1.0 - max(0, min(100, score)) / 100.0), 1)
+
+    def diag_card(title, ok, ok_lbl, bad_lbl, impact_ok, impact_bad, priority):
+        if ok:
+            pill = f"<span style='background:rgba(16,185,129,0.16);color:#34D399;border:1px solid rgba(16,185,129,0.4);padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;'>&#10003; {ok_lbl}</span>"
+            desc = impact_ok
+            pri = "<span style='color:#34D399;font-size:11px;font-weight:700;'>Passed</span>"
+        else:
+            pill = f"<span style='background:rgba(251,113,133,0.15);color:#FB7185;border:1px solid rgba(251,113,133,0.4);padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;'>&#10005; {bad_lbl}</span>"
+            desc = impact_bad
+            pri = f"<span style='color:#FBBF24;font-size:11px;font-weight:700;'>Priority: {priority}</span>"
+        return f"""
+        <div style="background:#0F172A;border:1px solid #1E293B;border-radius:16px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span style="font-size:14px;font-weight:800;color:#F8FAFC;">{title}</span>
+            {pill}
+          </div>
+          <div style="font-size:12.5px;line-height:1.55;color:#94A3B8;">{desc}</div>
+          <div style="border-top:1px solid #1E293B;padding-top:8px;display:flex;justify-content:space-between;align-items:center;">
+            {pri}
+            <span style="font-size:11px;color:#64748B;">Conversion Impact</span>
+          </div>
+        </div>"""
+
+    tech_pills_html = "".join(
+        f"<span style='background:#1E293B;color:#CBD5E1;padding:4px 10px;border-radius:8px;font-size:11px;font-weight:700;'>{_html.escape(str(t))}</span>"
+        for t in techs
+    ) or "<span style='color:#64748B;font-size:12px;'>No major marketing tags detected</span>"
+
+    domain_link = f"<a href='https://{domain}' target='_blank' style='color:#38BDF8;text-decoration:none;'>{domain}</a>" if domain else "Website"
+
     return f"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Growth &amp; Website Audit — {rec.get('name')}</title></head>
-<body style="margin:0;background:#050810;color:#E2E8F0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:32px 16px;">
-  <div style="max-width:680px;margin:0 auto;background:#0B111E;border:1px solid #1E293B;border-radius:24px;padding:32px;box-shadow:0 24px 48px rgba(0,0,0,0.5);">
-    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1E293B;padding-bottom:18px;margin-bottom:22px;flex-wrap:wrap;gap:12px;">
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Growth &amp; Conversion Audit — {biz_name}</title>
+  <style>
+    @media print {{
+      body {{ background:#ffffff !important; color:#0f172a !important; padding:0 !important; }}
+      .no-print {{ display:none !important; }}
+      .report-shell {{ box-shadow:none !important; border:1px solid #cbd5e1 !important; }}
+    }}
+  </style>
+</head>
+<body style="margin:0;background:radial-gradient(circle at top right,rgba(16,185,129,0.12),transparent 40%),#04080F;color:#E2E8F0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:36px 16px;">
+  <div class="report-shell" style="max-width:860px;margin:0 auto;background:#0B111E;border:1px solid #1E293B;border-radius:24px;padding:36px;box-shadow:0 30px 70px rgba(0,0,0,0.6);">
+
+    <!-- Header -->
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1E293B;padding-bottom:24px;margin-bottom:24px;flex-wrap:wrap;gap:18px;">
       <div>
-        <div style="font-size:11px;font-family:monospace;color:#34D399;font-weight:700;text-transform:uppercase;">Digital Growth &amp; Conversion Audit</div>
-        <h1 style="margin:4px 0 0 0;font-size:24px;color:#fff;">{rec.get('name')}</h1>
-        <div style="font-size:13px;color:#94A3B8;margin-top:4px;">{rec.get('domain') or 'Website'} &bull; {rec.get('location') or 'Local Business'}</div>
+        <div style="display:inline-flex;align-items:center;gap:8px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);padding:5px 12px;border-radius:999px;font-size:11px;font-family:monospace;color:#34D399;font-weight:800;letter-spacing:0.8px;">
+          DIGITAL GROWTH &amp; CONVERSION AUDIT
+        </div>
+        <h1 style="margin:10px 0 4px 0;font-size:28px;font-weight:900;color:#FFFFFF;letter-spacing:-0.5px;">{biz_name}</h1>
+        <div style="font-size:13px;color:#94A3B8;">{domain_link} &bull; {location} &bull; Audited {created_at}</div>
       </div>
-      <div style="text-align:center;background:#111827;border:2px solid {score_col};border-radius:16px;padding:12px 20px;">
-        <div style="font-size:28px;font-weight:900;color:{score_col};font-family:monospace;">{score}/100</div>
-        <div style="font-size:10px;color:#94A3B8;text-transform:uppercase;">Growth Score</div>
+
+      <!-- Circular SVG Gauge -->
+      <div style="display:flex;align-items:center;gap:14px;background:#0F172A;border:1px solid #1E293B;border-radius:18px;padding:12px 18px;">
+        <div style="position:relative;width:88px;height:88px;display:flex;align-items:center;justify-content:center;">
+          <svg width="88" height="88" viewBox="0 0 120 120" style="transform:rotate(-90deg);">
+            <circle cx="60" cy="60" r="54" stroke="#1E293B" stroke-width="10" fill="none"/>
+            <circle cx="60" cy="60" r="54" stroke="{score_col}" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="339.29" stroke-dashoffset="{dash_offset}"/>
+          </svg>
+          <div style="position:absolute;text-align:center;">
+            <div style="font-size:22px;font-weight:900;color:{score_col};font-family:monospace;line-height:1;">{score}</div>
+            <div style="font-size:9px;color:#94A3B8;font-weight:700;">/ 100</div>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:11px;text-transform:uppercase;color:#64748B;font-weight:800;letter-spacing:0.6px;">Overall Health</div>
+          <div style="font-size:15px;font-weight:800;color:{score_col};margin-top:2px;">{grade_lbl}</div>
+        </div>
       </div>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px;">
-      <div style="background:#111827;border:1px solid #1F2937;border-radius:14px;padding:14px;display:flex;justify-content:space-between;"><span>SSL Security (HTTPS)</span>{badge(rec.get('has_ssl'),'Secured','Missing')}</div>
-      <div style="background:#111827;border:1px solid #1F2937;border-radius:14px;padding:14px;display:flex;justify-content:space-between;"><span>Meta Retargeting Pixel</span>{badge(rec.get('has_pixel'),'Installed','Missing')}</div>
-      <div style="background:#111827;border:1px solid #1F2937;border-radius:14px;padding:14px;display:flex;justify-content:space-between;"><span>Google Analytics / Tag</span>{badge(rec.get('has_ga'),'Tracking','Not Found')}</div>
-      <div style="background:#111827;border:1px solid #1F2937;border-radius:14px;padding:14px;display:flex;justify-content:space-between;"><span>Instant WhatsApp Chat</span>{badge(rec.get('has_wa'),'Active','Not Linked')}</div>
+
+    <!-- 3-KPI Summary Strip -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:24px;">
+      <div style="background:#0F172A;border:1px solid #1E293B;border-radius:14px;padding:16px;">
+        <div style="font-size:11px;color:#94A3B8;text-transform:uppercase;font-weight:700;">Conversion Readiness</div>
+        <div style="font-size:24px;font-weight:900;color:#FFFFFF;margin-top:4px;font-family:monospace;">{score}%</div>
+      </div>
+      <div style="background:#0F172A;border:1px solid #1E293B;border-radius:14px;padding:16px;">
+        <div style="font-size:11px;color:#94A3B8;text-transform:uppercase;font-weight:700;">Critical Gaps Found</div>
+        <div style="font-size:24px;font-weight:900;color:#FB7185;margin-top:4px;font-family:monospace;">{gaps_count} Issues</div>
+      </div>
+      <div style="background:#0F172A;border:1px solid #1E293B;border-radius:14px;padding:16px;">
+        <div style="font-size:11px;color:#94A3B8;text-transform:uppercase;font-weight:700;">Est. Lead Uplift</div>
+        <div style="font-size:24px;font-weight:900;color:#34D399;margin-top:4px;font-family:monospace;">{est_uplift}</div>
+      </div>
     </div>
-    <div style="background:#0F172A;border:1px solid #1E293B;border-radius:16px;padding:18px;margin-bottom:22px;">
-      <div style="font-size:12px;font-weight:800;color:#FBBF24;margin-bottom:8px;text-transform:uppercase;">Key Opportunity Identified</div>
-      <p style="margin:0;font-size:14px;line-height:1.6;color:#CBD5E1;">{rec.get('buying_reason') or 'Installing conversion tracking pixels and instant lead capture can significantly increase qualified bookings from existing website traffic.'}</p>
+
+    <!-- 4-Point Technical & Marketing Diagnostics -->
+    <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#94A3B8;margin-bottom:12px;">Technical &amp; Funnel Diagnostics</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:24px;">
+      {diag_card("SSL &amp; Browser Trust", has_ssl, "HTTPS Active", "No SSL", "Your site loads securely and avoids Chrome 'Not Secure' warnings.", "Visitors see security warnings, hurting trust and Google rankings.", "High")}
+      {diag_card("Meta Retargeting Pixel", has_pixel, "Pixel Installed", "Pixel Missing", "You can retarget website visitors on Facebook &amp; Instagram ads.", "You are losing 95%+ of visitors with no way to retarget them on Meta.", "Critical")}
+      {diag_card("Google Analytics / GA4", has_ga, "Tracking Active", "Not Found", "Traffic sources and conversion events are measurable.", "You cannot measure which channels or keywords actually bring bookings.", "High")}
+      {diag_card("Instant WhatsApp Capture", has_wa, "Direct Chat Linked", "Not Linked", "Mobile visitors can message your team in 1 tap.", "High-intent mobile leads bounce when forced to fill out slow forms.", "Medium")}
     </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #1E293B;padding-top:16px;font-size:12px;color:#64748B;">
-      <span>Generated {rec.get('created_at')} &bull; Leadzio AI</span>
-      <button onclick="window.print()" style="background:linear-gradient(90deg,#10B981,#06B6D4);color:#04080F;border:none;padding:9px 18px;border-radius:10px;font-weight:800;cursor:pointer;">Save / Print PDF</button>
+
+    <!-- Executive Opportunity + Action Plan -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:24px;">
+      <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);border-radius:16px;padding:20px;">
+        <div style="font-size:12px;font-weight:800;color:#FBBF24;margin-bottom:8px;text-transform:uppercase;">Key Revenue Opportunity</div>
+        <p style="margin:0;font-size:13.5px;line-height:1.65;color:#E2E8F0;">{buying_reason}</p>
+        <div style="margin-top:14px;font-size:11px;font-weight:700;color:#94A3B8;margin-bottom:6px;">DETECTED STACK:</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">{tech_pills_html}</div>
+      </div>
+
+      <div style="background:#0F172A;border:1px solid #1E293B;border-radius:16px;padding:20px;">
+        <div style="font-size:12px;font-weight:800;color:#38BDF8;margin-bottom:10px;text-transform:uppercase;">Recommended 7-Day Fix Plan</div>
+        <div style="font-size:13px;line-height:1.7;color:#CBD5E1;">
+          <div><strong style="color:#34D399;">Step 1:</strong> Install Meta Pixel + GA4 conversion tracking tags.</div>
+          <div><strong style="color:#34D399;">Step 2:</strong> Add a 1-tap WhatsApp / instant booking widget.</div>
+          <div><strong style="color:#34D399;">Step 3:</strong> Launch a warm retargeting ad to recover lost visitors.</div>
+        </div>
+      </div>
     </div>
+
+    <!-- Footer & Viral Leadzio Watermark -->
+    <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #1E293B;padding-top:18px;flex-wrap:wrap;gap:12px;">
+      <div style="font-size:12px;color:#94A3B8;">
+        Generated free with <a href="https://leadzio.vercel.app" target="_blank" style="color:#34D399;font-weight:800;text-decoration:none;">Leadzio AI</a> &bull; Want to run audits like this?
+      </div>
+      <div style="display:flex;gap:10px;">
+        <a href="https://leadzio.vercel.app" target="_blank" style="background:#1E293B;color:#E2E8F0;border:1px solid #334155;padding:9px 16px;border-radius:10px;font-size:12px;font-weight:700;text-decoration:none;">Run Free Audit</a>
+        <button onclick="window.print()" style="background:linear-gradient(90deg,#10B981,#06B6D4);color:#04080F;border:none;padding:9px 18px;border-radius:10px;font-size:12px;font-weight:900;cursor:pointer;">Save / Print PDF</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>"""
   </div>
 </body></html>""", 200
 
