@@ -2077,9 +2077,7 @@ def view_shareable_audit(audit_id):
     </div>
   </div>
 </body>
-</html>"""
-  </div>
-</body></html>""", 200
+</html>""", 200
 
 
 @app.route("/api/extension/save-lead", methods=["POST"])
