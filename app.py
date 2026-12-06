@@ -98,7 +98,7 @@ def check_and_deduct_credits(cost, reason="Service Usage"):
     if cid in ("admin", "superadmin"):
         return True, 999999, "Admin mode (unlimited credits)"
     if not cid:
-        return False, 0, "Please sign in with Google to claim your 250 Free Credits and start extracting leads!"
+        return False, 0, "Please sign in with Google to claim your 50 Free Credits and start extracting leads!"
     return client_manager.deduct_credits(cid, cost, reason)
 
 def check_feature_access(feature_name):
@@ -119,9 +119,9 @@ def check_feature_access(feature_name):
     if not is_paid:
         st = payment_manager._load_site_settings()
         lock_map = {
-            "email_verifier": bool(st.get("lock_verifier", True)),
-            "outreach_mailer": bool(st.get("lock_outreach", True)),
-            "sales_navigator": bool(st.get("lock_sales_nav", True)),
+            "email_verifier": bool(st.get("lock_verifier", False)),
+            "outreach_mailer": bool(st.get("lock_outreach", False)),
+            "sales_navigator": bool(st.get("lock_sales_nav", False)),
         }
         if lock_map.get(feature_name, False):
             return False, "🔒 This feature is exclusively for Premium subscribers. Free 250 credits cover Lead Extractor (G-Maps & Search). Upgrade via bKash or Nagad to unlock."
@@ -176,15 +176,15 @@ def auth_google():
     )
     
     if trial_abused:
-        msg = "⚠️ Notice: A free trial (250 credits) has already been claimed on this device or network. To prevent abuse, each user/device is limited to 1 trial. Please purchase a credit pack to recharge your account."
+        msg = "⚠️ Notice: A free trial (50 credits) has already been claimed on this device or network. To prevent abuse, each user/device is limited to 1 trial. Please purchase a credit pack to recharge your account."
     elif is_new:
-        msg = "🎉 Congratulations! 250 Free Bonus Credits have been added to your account!"
+        msg = "🎉 Congratulations! 50 Free Bonus Credits have been added to your account!"
         try:
             import email_notifier
             email_notifier.send_welcome_email(
                 client.get("email"),
                 name=client.get("name", "there"),
-                credits=client.get("credits", 250)
+                credits=client.get("credits", 50)
             )
         except Exception:
             pass
@@ -1686,14 +1686,14 @@ def get_public_site_config():
         "nagad_number": st.get("nagad_number", "01820575753"),
         "binance_pay_id": st.get("binance_pay_id", ""),
         "support_whatsapp": st.get("support_whatsapp", "01820575753"),
-        "free_trial_credits": int(st.get("free_trial_credits", 250)),
+        "free_trial_credits": int(st.get("free_trial_credits", 50)),
         "free_batch_limit": int(st.get("free_batch_limit", 25)),
         "referral_inviter_bonus": int(st.get("referral_inviter_bonus", 100)),
         "referral_friend_bonus": int(st.get("referral_friend_bonus", 50)),
         "referral_commission_pct": int(st.get("referral_commission_pct", 20)),
-        "lock_sales_nav": bool(st.get("lock_sales_nav", True)),
-        "lock_verifier": bool(st.get("lock_verifier", True)),
-        "lock_outreach": bool(st.get("lock_outreach", True)),
+        "lock_sales_nav": bool(st.get("lock_sales_nav", False)),
+        "lock_verifier": bool(st.get("lock_verifier", False)),
+        "lock_outreach": bool(st.get("lock_outreach", False)),
         "announcement_text": st.get("announcement_text", "")
     })
     resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
@@ -1791,14 +1791,14 @@ def admin_all_settings():
         "support_whatsapp": st.get("support_whatsapp", "01820575753"),
         "bkash_enabled": bool(st.get("bkash_enabled", True)),
         "nagad_enabled": bool(st.get("nagad_enabled", True)),
-        "free_trial_credits": int(st.get("free_trial_credits", 250)),
+        "free_trial_credits": int(st.get("free_trial_credits", 50)),
         "free_batch_limit": int(st.get("free_batch_limit", 25)),
         "referral_inviter_bonus": int(st.get("referral_inviter_bonus", 100)),
         "referral_friend_bonus": int(st.get("referral_friend_bonus", 50)),
         "referral_commission_pct": int(st.get("referral_commission_pct", 20)),
-        "lock_sales_nav": bool(st.get("lock_sales_nav", True)),
-        "lock_verifier": bool(st.get("lock_verifier", True)),
-        "lock_outreach": bool(st.get("lock_outreach", True)),
+        "lock_sales_nav": bool(st.get("lock_sales_nav", False)),
+        "lock_verifier": bool(st.get("lock_verifier", False)),
+        "lock_outreach": bool(st.get("lock_outreach", False)),
         "announcement_text": st.get("announcement_text", ""),
         "smtp_email": st.get("smtp_email", "support.leadzio@gmail.com"),
         "smtp_app_password_set": bool(st.get("smtp_app_password") or os.environ.get("SMTP_APP_PASSWORD"))

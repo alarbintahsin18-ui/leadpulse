@@ -123,7 +123,7 @@ def generate_and_send_code(email_str, password=None):
                     <p style="font-size: 12px; color: #94a3b8; margin: 14px 0 0 0;">Valid for 10 minutes. Do not share this code with anyone.</p>
                 </div>
                 <div style="margin-top: 20px; text-align: center; font-size: 11px; color: #64748b;">
-                    <p style="margin: 0;">🎁 New accounts receive 250 Free Bonus Credits upon verification.</p>
+                    <p style="margin: 0;">🎁 New accounts receive 50 Free Bonus Credits upon verification.</p>
                 </div>
             </div>
             """

@@ -396,7 +396,7 @@ def get_or_create_google_client(email, name="", picture="", device_id="", ip_add
         _st = _pm._load_site_settings()
     except Exception:
         _st = {}
-    initial_credits = max(0, int(_st.get("free_trial_credits", 250)))
+    initial_credits = max(0, int(_st.get("free_trial_credits", 50)))
     ref_inviter_bonus = max(0, int(_st.get("referral_inviter_bonus", 100)))
     ref_friend_bonus = max(0, int(_st.get("referral_friend_bonus", 50)))
 

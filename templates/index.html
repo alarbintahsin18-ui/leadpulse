@@ -205,7 +205,7 @@
  </div>
  <div id="topCreditDisplayBadge" onclick="openMyClientAccountModal()" class="whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 font-mono text-xs font-bold flex items-center gap-1.5 cursor-pointer hover:bg-emerald-900/80 transition shadow-sm" title="Click to view My Account & Credits balance">
  <i class="fa-solid fa-bolt text-amber-400" id="topCreditIcon"></i>
- <span id="topCreditText">250 Credits</span>
+ <span id="topCreditText">50 Credits</span>
  </div>
  <button onclick="userLogout()" class="whitespace-nowrap px-2.5 py-1.5 rounded-xl bg-red-950/40 hover:bg-red-900/60 text-red-400 border border-red-500/30 text-xs font-bold transition flex items-center gap-1 shadow-sm cursor-pointer" title="Sign Out">
  <i class="fa-solid fa-arrow-right-from-bracket text-[11px]"></i>
@@ -2598,7 +2598,7 @@
  <div>
  <label class="text-[10px] font-bold text-gray-300 uppercase font-mono block mb-1">Select Package / Plan:</label>
  <select id="newClientPackageSelect" onchange="document.getElementById('newClientCredits').value = this.value" class="w-full bg-gray-900 border border-gray-800 text-xs text-white p-2.5 rounded-xl focus:border-cyan-500 focus:outline-none mb-1.5 font-semibold">
- <option value="250">🎁 Free Trial (250 Credits - Free)</option>
+ <option value="50">🎁 Free Trial (50 Credits - Free)</option>
  <option value="500">⚡ Starter Plan (500 Credits - BDT 500)</option>
  <option value="2000" selected>🚀 Growth Pro (2,000 Credits - BDT 1,800)</option>
  <option value="5000">👑 Agency Pro (5,000 Credits - BDT 4,000)</option>
@@ -2635,7 +2635,7 @@
  </div>
  <div>
  <h3 class="text-sm font-extrabold text-white">Google Sign In</h3>
- <p class="text-[11px] text-gray-400">Sign in with 1-click to claim 250 free credits</p>
+ <p class="text-[11px] text-gray-400">Sign in with 1-click to claim 50 free credits</p>
  </div>
  </div>
  <button onclick="closeAuthModal()" class="text-gray-400 hover:text-white p-1 rounded-lg">
@@ -2648,11 +2648,11 @@
  <div class="inline-flex items-center gap-1.5 text-xs font-black text-emerald-400 uppercase font-mono">
  <i class="fa-solid fa-gift text-amber-400"></i> New User Welcome Bonus
  </div>
- <h4 class="text-base font-black text-white">250 Free Bonus Credits!</h4>
+ <h4 class="text-base font-black text-white">50 Free Bonus Credits!</h4>
  <p class="text-xs text-gray-300">Get 250 verified extraction credits immediately upon Google sign-in.</p>
  <div class="pt-1 flex items-center justify-center gap-1 text-[11px] text-amber-300/90 font-mono">
  <i class="fa-solid fa-shield-halved text-emerald-400"></i>
- <span>1 free trial of 250 credits per verified account</span>
+ <span>1 free trial of 50 credits per verified account</span>
  </div>
  </div>
 
@@ -3754,9 +3754,9 @@ Body: {"query": "Dentist", "location": "Dhaka", "limit": 10}</pre>
    const isPaid = (activeClientId === 'admin' || activeClientId === 'superadmin') || (cl && (cl.is_paid || cl.plan === 'premium' || cl.plan === 'pro')) || (window.activeClient && (window.activeClient.is_paid || window.activeClient.plan === 'premium'));
    if (isPaid) return false;
    const cfg = window.liveSiteConfig || {};
-   if (featureKey === 'sales_nav') return cfg.lock_sales_nav !== false;
-   if (featureKey === 'verifier') return cfg.lock_verifier !== false;
-   if (featureKey === 'outreach') return cfg.lock_outreach !== false;
+   if (featureKey === 'sales_nav') return cfg.lock_sales_nav === true;
+   if (featureKey === 'verifier') return cfg.lock_verifier === true;
+   if (featureKey === 'outreach') return cfg.lock_outreach === true;
    return true;
  }
 
@@ -7153,7 +7153,7 @@ function openSalesNavOutreachLead(idx) {
  openAuthModal('email');
  const alertBox = document.getElementById('emailAuthSuccessNotice');
  if (alertBox) {
- alertBox.innerHTML = `Selected Plan: <b>${packName}</b>.<br>Sign in or enter your email to claim your 250 Free Credits and complete purchase.`;
+ alertBox.innerHTML = `Selected Plan: <b>${packName}</b>.<br>Sign in or enter your email to claim your 50 Free Credits and complete purchase.`;
  alertBox.classList.remove('hidden');
  }
  }
@@ -7250,7 +7250,7 @@ function openSalesNavOutreachLead(idx) {
  if (d.trial_abused) {
  showToast("⚠️ Free trial already claimed on this device. Balance: 0 Credits.", "info");
  } else if (d.is_new) {
- showToast(`🎉 Welcome ${d.client.name.split(' ')[0]}! 250 free credits added to your account.`, "success");
+ showToast(`🎉 Welcome ${d.client.name.split(' ')[0]}! 50 free credits added to your account.`, "success");
  } else {
  showToast(`Welcome ${d.client.name}! Your balance: ${d.client.credits} credits.`, "success");
  }
@@ -7363,7 +7363,7 @@ function openSalesNavOutreachLead(idx) {
  if (d.trial_abused) {
  alert("⚠️ Free trial already claimed on this device. Balance: 0 credits.");
  } else if (d.is_new) {
- alert(`🎉 Welcome to Leadzio AI!\n250 Free Bonus Credits added to your balance.`);
+ alert(`🎉 Welcome to Leadzio AI!\n50 Free Bonus Credits added to your balance.`);
  }
  }
  } catch (e) {
@@ -7446,7 +7446,7 @@ function openSalesNavOutreachLead(idx) {
  }
  if (d.credits_error) {
  if (!activeClientId) {
- showToast("Please sign in with Google to use tools and claim 250 free credits.", "info");
+ showToast("Please sign in with Google to use tools and claim 50 free credits.", "info");
  openAuthModal('google');
  } else if (activeClientId === 'admin') {
  showToast(" Account Credits Users।", "info");
@@ -9186,9 +9186,9 @@ async function loadAdminMasterSettings() {
     setVal('admRefFriendBonus', d.referral_friend_bonus ?? 50);
     setVal('admRefCommPct', d.referral_commission_pct ?? 20);
 
-    setChk('admLockSalesNav', d.lock_sales_nav !== false);
-    setChk('admLockVerifier', d.lock_verifier !== false);
-    setChk('admLockOutreach', d.lock_outreach !== false);
+    setChk('admLockSalesNav', d.lock_sales_nav === true);
+    setChk('admLockVerifier', d.lock_verifier === true);
+    setChk('admLockOutreach', d.lock_outreach === true);
 
     setVal('admAnnouncementText', d.announcement_text || '');
     setVal('admNewPasscode', '');
