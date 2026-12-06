@@ -1168,6 +1168,12 @@
  <button onclick="applySalesNavPreset('Managing Partner, Principal', 'Law Firm & Legal', 'New York, United States', '')" class="whitespace-nowrap px-3 py-1.5 rounded-xl bg-gray-950 hover:bg-purple-950/60 text-gray-300 hover:text-white border border-gray-800 hover:border-purple-500/40 transition flex items-center gap-1.5 font-medium cursor-pointer">
  <span>⚖️ Law Firm Managing Partners (NYC)</span>
  </button>
+ <button onclick="applySalesNavPreset('Owner, Managing Partner', 'Commercial Finance & Lending', 'United States', '')" class="whitespace-nowrap px-3 py-1.5 rounded-xl bg-gray-950 hover:bg-cyan-950/60 text-gray-300 hover:text-white border border-gray-800 hover:border-cyan-500/40 transition flex items-center gap-1.5 font-medium cursor-pointer">
+ <span>💵 Business Funding (High-Ticket CPA)</span>
+ </button>
+ <button onclick="applySalesNavPreset('Owner, CEO', 'Solar Energy & Roofing', 'Texas, United States', '')" class="whitespace-nowrap px-3 py-1.5 rounded-xl bg-gray-950 hover:bg-amber-950/60 text-gray-300 hover:text-white border border-gray-800 hover:border-amber-500/40 transition flex items-center gap-1.5 font-medium cursor-pointer">
+ <span>☀️ Solar &amp; Roofing (CPA Offers)</span>
+ </button>
  </div>
  </div>
 
@@ -1646,11 +1652,17 @@
        <button type="button" onclick="insertVariable('{{Company}}')" class="px-2 py-0.5 rounded bg-gray-900 text-cyan-400 border border-gray-800 hover:bg-gray-800 font-mono cursor-pointer">{{Company}}</button>
        <button type="button" onclick="insertVariable('{{City}}')" class="px-2 py-0.5 rounded bg-gray-900 text-cyan-400 border border-gray-800 hover:bg-gray-800 font-mono cursor-pointer">{{City}}</button>
      </div>
-     <label class="flex items-center gap-1.5 cursor-pointer select-none text-gray-300 font-semibold">
-       <input type="checkbox" id="checkTrackOpens" checked class="w-3.5 h-3.5 rounded accent-cyan-500">
-       <span>Track Email Opens</span>
-     </label>
+     <div class="flex items-center gap-3">
+       <button type="button" onclick="checkOutreachSpamScore()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-bold text-[11px] transition cursor-pointer flex items-center gap-1">
+         <i class="fa-solid fa-shield-halved"></i> Check Inbox Safety
+       </button>
+       <label class="flex items-center gap-1.5 cursor-pointer select-none text-gray-300 font-semibold">
+         <input type="checkbox" id="checkTrackOpens" checked class="w-3.5 h-3.5 rounded accent-cyan-500">
+         <span>Track Email Opens</span>
+       </label>
+     </div>
    </div>
+   <div id="outreachSpamResult" class="hidden rounded-xl border p-3 text-xs space-y-1"></div>
  </div>
 
  <!-- Step 3: Launch Campaign -->
@@ -5962,6 +5974,35 @@ function openSalesNavOutreachLead(idx) {
  textarea.focus();
  textarea.selectionEnd = start + token.length;
  syncActiveLeadEmailEdits();
+ }
+
+ async function checkOutreachSpamScore() {
+ const subj = (document.getElementById('outreachSubject')?.value || '').trim();
+ const body = (document.getElementById('outreachBody')?.value || '').trim();
+ const box = document.getElementById('outreachSpamResult');
+ if (!subj && !body) {
+   showToast("Write a subject or email body first to check inbox safety.", "info");
+   return;
+ }
+ try {
+   const res = await fetch('/api/outreach/spam-check', {
+     method: 'POST',
+     headers: { 'Content-Type': 'application/json' },
+     body: JSON.stringify({ subject: subj, body: body })
+   });
+   const d = await res.json();
+   if (d.success && box) {
+     const isSafe = d.score >= 85;
+     const isWarn = d.score >= 65 && d.score < 85;
+     box.className = `rounded-xl border p-3 text-xs space-y-1 ${isSafe ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : (isWarn ? 'bg-amber-500/10 border-amber-500/30 text-amber-300' : 'bg-red-500/10 border-red-500/30 text-red-300')}`;
+     const flagsHtml = (d.flags && d.flags.length) ? `<div class="text-[11px] opacity-90">⚠️ ${d.flags.join(' &bull; ')}</div>` : '';
+     const tipsHtml = (d.tips && d.tips.length) ? `<div class="text-[11px] opacity-80">💡 ${d.tips[0]}</div>` : '';
+     box.innerHTML = `<div class="font-extrabold">Inbox Safety Score: ${d.score}/100 (${d.grade})</div>${flagsHtml}${tipsHtml}`;
+     box.classList.remove('hidden');
+   }
+ } catch (e) {
+   showToast("Spam check failed: " + e, "error");
+ }
  }
 
  // ═════════════════════════════════════════════════

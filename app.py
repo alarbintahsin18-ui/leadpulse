@@ -25,7 +25,8 @@ from outreach_sender import (
     AI_PITCH_TEMPLATES,
     generate_personalized_copy,
     generate_all_personalized_emails,
-    generate_multi_step_sequence
+    generate_multi_step_sequence,
+    analyze_spam_score
 )
 from tech_detector import detect_technologies
 import client_manager
@@ -865,6 +866,14 @@ def outreach_send():
 @app.route("/api/outreach/templates", methods=["GET"])
 def outreach_templates():
     return jsonify({"success": True, "templates": AI_PITCH_TEMPLATES})
+
+@app.route("/api/outreach/spam-check", methods=["POST"])
+def outreach_spam_check():
+    data = request.json or {}
+    subject = data.get("subject", "")
+    body = data.get("body", "")
+    report = analyze_spam_score(subject, body)
+    return jsonify({"success": True, **report})
 
 @app.route("/api/outreach/generate-all", methods=["POST"])
 def outreach_generate_all():

@@ -100,10 +100,97 @@ DEFAULT_SERVICE_PRESETS = {
         "sender_title": "Head of Strategic Partnerships",
         "value_prop": "we connect complementary service providers to exchange high-value client referrals and expand market reach without extra advertising cost.",
         "cta": "Would you be open for a 10-minute introductory phone call next week to see if a partnership makes sense?"
+    },
+    "cpa_funding": {
+        "service_name": "Fast Working Capital & Business Line of Credit Options",
+        "agency_name": "Capital Bridge Advisory",
+        "sender_name": "Daniel Brooks",
+        "sender_title": "Commercial Funding Advisor",
+        "value_prop": "we help established businesses compare transparent working capital and equipment financing options with fast 24-48 hour underwriting.",
+        "cta": "Would you like me to send a quick overview of current qualification criteria for your next expansion?"
+    },
+    "cpa_software": {
+        "service_name": "Automated Accounting, POS & Workflow Stack",
+        "agency_name": "CloudOps Partners",
+        "sender_name": "Hannah Miller",
+        "sender_title": "SaaS Solutions Specialist",
+        "value_prop": "we help growing teams replace manual spreadsheets with streamlined billing and CRM tools that save 10+ hours a week.",
+        "cta": "Open to seeing a 2-minute comparison of how similar teams cut admin overhead?"
+    },
+    "cpa_insurance": {
+        "service_name": "Commercial Liability & Solar Fleet Coverage Review",
+        "agency_name": "ShieldPoint Advisory",
+        "sender_name": "Robert Hayes",
+        "sender_title": "Commercial Risk Specialist",
+        "value_prop": "we help growing contractors and local practices audit their current commercial policies to spot overpayments and coverage gaps.",
+        "cta": "Could I share a quick 3-point checklist to compare against your current policy?"
     }
 }
 
 AI_PITCH_TEMPLATES = DEFAULT_SERVICE_PRESETS
+
+SPAM_TRIGGER_WORDS = [
+    "free", "unlimited", "guaranteed", "act now", "claim now", "winner",
+    "100% free", "risk free", "make money", "earn cash", "click here",
+    "urgent", "limited time", "buy now", "no cost", "double your"
+]
+
+def analyze_spam_score(subject, body):
+    """Evaluates cold email subject & body for common spam triggers and returns an inbox safety score (0-100)."""
+    subj = (subject or "").strip()
+    text = re.sub(r'<[^>]+>', ' ', (body or "")).strip()
+    combined = f"{subj}\n{text}"
+    lower = combined.lower()
+
+    flags = []
+    penalty = 0
+
+    for kw in SPAM_TRIGGER_WORDS:
+        if re.search(r'\b' + re.escape(kw) + r'\b', lower):
+            flags.append(f"Trigger word: '{kw}'")
+            penalty += 12
+
+    exclam_count = combined.count("!")
+    if exclam_count >= 2:
+        flags.append(f"Too many exclamation marks ({exclam_count})")
+        penalty += min(20, exclam_count * 5)
+
+    if "$" in combined or "৳" in combined:
+        flags.append("Currency symbol detected (use words or soft phrasing in cold intros)")
+        penalty += 8
+
+    caps_words = [w for w in re.findall(r'\b[A-Z]{4,}\b', combined) if w not in ("HTML", "SMTP", "DMARC", "SEO", "CRM", "POS", "USA", "CEO")]
+    if len(caps_words) >= 2:
+        flags.append(f"ALL-CAPS words: {', '.join(caps_words[:3])}")
+        penalty += 12
+
+    url_count = len(re.findall(r'https?://\S+', lower))
+    if url_count >= 2:
+        flags.append(f"Multiple links ({url_count}) — keep cold emails to 0-1 link")
+        penalty += 15
+
+    score = max(10, min(100, 100 - penalty))
+    if score >= 85:
+        grade = "Inbox Safe"
+    elif score >= 65:
+        grade = "Caution"
+    else:
+        grade = "High Spam Risk"
+
+    tips = []
+    if flags:
+        tips.append("Replace promotional words with neutral, conversational phrasing.")
+    if url_count >= 2:
+        tips.append("Use at most 1 clean link (or ask permission first before sending a link).")
+    if not tips:
+        tips.append("Clean, human-sounding copy. Ready for primary inbox delivery.")
+
+    return {
+        "score": score,
+        "grade": grade,
+        "flags": flags,
+        "tips": tips
+    }
 
 def extract_clean_city(raw_location="", raw_address=""):
     """
@@ -324,6 +411,8 @@ def send_cold_email(to_email, subject, body_html, account_id="auto", lead_info=N
 
     final_subject = format_lead_copy(subject, lead_info)
     final_body = format_lead_copy(body_html, lead_info)
+    if "<" not in final_body and "\n" in final_body:
+        final_body = final_body.replace("\n", "<br>\n")
 
     # Inject Email Open & Click Tracking (Optional - User Toggleable)
     tracking_id = None
