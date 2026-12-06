@@ -1688,14 +1688,39 @@
 
  <!-- SENT LOGS TABLE -->
  <div class="pt-4 border-t border-gray-800 space-y-3">
- <div class="flex items-center justify-between">
+ <div class="flex items-center justify-between flex-wrap gap-2">
  <span class="text-xs font-bold text-white flex items-center gap-1.5">
- <i class="fa-solid fa-list-check text-cyan-400"></i> Real-Time Outreach Delivery History:
+ <i class="fa-solid fa-chart-line text-cyan-400"></i> Outreach Campaign Report &amp; Live Tracking:
  </span>
- <button onclick="loadOutreachLogs()" class="text-xs text-cyan-400 hover:underline flex items-center gap-1">
- <i class="fa-solid fa-rotate text-[10px]"></i> Refresh Logs
+ <div class="flex items-center gap-3">
+ <button type="button" onclick="exportOutreachReportCsv()" class="text-xs text-emerald-400 hover:underline flex items-center gap-1 font-bold cursor-pointer">
+ <i class="fa-solid fa-file-csv text-[11px]"></i> Export Report (CSV)
+ </button>
+ <button type="button" onclick="loadOutreachLogs()" class="text-xs text-cyan-400 hover:underline flex items-center gap-1 cursor-pointer">
+ <i class="fa-solid fa-rotate text-[10px]"></i> Refresh
  </button>
  </div>
+ </div>
+
+ <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+ <div class="bg-gray-950/80 border border-gray-800 rounded-xl p-3">
+ <span class="text-[10px] font-mono text-gray-400 uppercase block">Total Sent</span>
+ <span id="repTotalSent" class="text-lg font-black text-white">0</span>
+ </div>
+ <div class="bg-gray-950/80 border border-gray-800 rounded-xl p-3">
+ <span class="text-[10px] font-mono text-gray-400 uppercase block">Delivered</span>
+ <span id="repDelivered" class="text-lg font-black text-emerald-400">0</span>
+ </div>
+ <div class="bg-gray-950/80 border border-gray-800 rounded-xl p-3">
+ <span class="text-[10px] font-mono text-gray-400 uppercase block">Opened (Rate)</span>
+ <span id="repOpened" class="text-lg font-black text-cyan-400">0 (0%)</span>
+ </div>
+ <div class="bg-gray-950/80 border border-gray-800 rounded-xl p-3">
+ <span class="text-[10px] font-mono text-gray-400 uppercase block">Link Clicks</span>
+ <span id="repClicked" class="text-lg font-black text-purple-400">0</span>
+ </div>
+ </div>
+
  <div class="overflow-x-auto rounded-2xl border border-gray-800">
  <table class="w-full text-left text-xs text-gray-300">
  <thead class="bg-gray-950 text-gray-400 uppercase text-[10px] font-mono border-b border-gray-800">
@@ -1704,7 +1729,8 @@
  <th class="py-2.5 px-4">Sender Inbox</th>
  <th class="py-2.5 px-4">Recipient</th>
  <th class="py-2.5 px-4">Subject</th>
- <th class="py-2.5 px-4">Status</th>
+ <th class="py-2.5 px-4">Delivery</th>
+ <th class="py-2.5 px-4">Engagement</th>
  </tr>
  </thead>
  <tbody id="outreachLogsTableBody" class="divide-y divide-gray-800 bg-gray-950/40"></tbody>
@@ -6758,14 +6784,39 @@ function openSalesNavOutreachLead(idx) {
  }
  }
 
+ let lastOutreachLogs = [];
+
  async function loadOutreachLogs() {
  try {
  const res = await fetch('/api/outreach/logs');
  const d = await res.json();
  const tbody = document.getElementById('outreachLogsTableBody');
+ const logs = (d.success && Array.isArray(d.logs)) ? d.logs : [];
+ lastOutreachLogs = logs;
+
+ const total = logs.length;
+ const delivered = logs.filter(l => l.status === 'Delivered').length;
+ const opened = logs.filter(l => l.opened || (l.open_count && l.open_count > 0)).length;
+ const clicked = logs.filter(l => l.clicked).length;
+ const openRate = delivered > 0 ? Math.round((opened / delivered) * 100) : 0;
+
+ const elSent = document.getElementById('repTotalSent');
+ const elDel = document.getElementById('repDelivered');
+ const elOpen = document.getElementById('repOpened');
+ const elClk = document.getElementById('repClicked');
+ if (elSent) elSent.innerText = total;
+ if (elDel) elDel.innerText = delivered;
+ if (elOpen) elOpen.innerText = `${opened} (${openRate}%)`;
+ if (elClk) elClk.innerText = clicked;
+
  if (!tbody) return;
- if (d.success && d.logs && d.logs.length > 0) {
- tbody.innerHTML = d.logs.map(log => `
+ if (logs.length > 0) {
+ tbody.innerHTML = logs.map(log => {
+ const isOpened = Boolean(log.opened || (log.open_count && log.open_count > 0));
+ const isClicked = Boolean(log.clicked);
+ const openText = isOpened ? `👁️ Opened${log.open_count > 1 ? ' (' + log.open_count + 'x)' : ''}` : 'Unopened';
+ const clickBadge = isClicked ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[10px] font-bold">🖱️ Clicked</span>` : '';
+ return `
  <tr class="hover:bg-gray-800/40 transition">
  <td class="py-2.5 px-4 font-mono text-[11px] text-gray-400">${log.timestamp}</td>
  <td class="py-2.5 px-4 font-mono text-cyan-400">${log.from_email || log.sender_account}</td>
@@ -6774,14 +6825,43 @@ function openSalesNavOutreachLead(idx) {
  <td class="py-2.5 px-4 font-mono font-bold ${log.status === 'Delivered' ? 'text-emerald-400' : 'text-red-400'}">
  ${log.status}
  </td>
+ <td class="py-2.5 px-4 font-mono text-[11px]">
+ <span class="px-2 py-0.5 rounded ${isOpened ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold' : 'bg-gray-800 text-gray-400'}">${openText}</span>${clickBadge}
+ </td>
  </tr>
- `).join('');
+ `;
+ }).join('');
  } else {
- tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-gray-500 italic">No emails dispatched yet. Compose an outreach email above!</td></tr>`;
+ tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-gray-500 italic">No emails dispatched yet. Compose an outreach email above!</td></tr>`;
  }
  } catch (e) {
  console.error("Failed to load outreach logs:", e);
  }
+ }
+
+ function exportOutreachReportCsv() {
+ if (!lastOutreachLogs || lastOutreachLogs.length === 0) {
+ showToast("No outreach logs to export yet.", "info");
+ return;
+ }
+ const headers = ["Time", "Sender", "Recipient", "Subject", "Delivery Status", "Opened", "Open Count", "Clicked"];
+ const rows = lastOutreachLogs.map(l => [
+ l.timestamp || "",
+ l.from_email || l.sender_account || "",
+ l.to_email || "",
+ (l.subject || "").replace(/"/g, '""'),
+ l.status || "",
+ (l.opened || l.open_count > 0) ? "Yes" : "No",
+ l.open_count || 0,
+ l.clicked ? "Yes" : "No"
+ ].map(v => `"${v}"`).join(","));
+ const csv = [headers.join(","), ...rows].join("\n");
+ const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+ const a = document.createElement("a");
+ a.href = URL.createObjectURL(blob);
+ a.download = `Leadzio_Outreach_Report_${new Date().toISOString().slice(0, 10)}.csv`;
+ a.click();
+ showToast("✓ Outreach Campaign Report downloaded!", "success");
  }
 
  // ═════════════════════════════════════════════════
