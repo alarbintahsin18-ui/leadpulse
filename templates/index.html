@@ -5901,13 +5901,23 @@ function openSalesNavOutreachLead(idx) {
  if (eSub) eSub.innerText = `${lead.email}${lead.domain ? ' • ' + lead.domain : ''}${lead.city ? ' • ' + lead.city : ''}${lead.category ? ' • ' + lead.category : ''}`;
 
  const badge = document.getElementById('activeLeadStatusBadge');
+ function cleanOutreachBodyText(raw) {
+ return String(raw || '')
+   .replace(/<br\s*\/?>/gi, '\n')
+   .replace(/<\/?(strong|b|em|i|p|div)[^>]*>/gi, '')
+   .replace(/&bull;/gi, '•')
+   .replace(/&amp;/gi, '&')
+   .replace(/\n{3,}/g, '\n\n')
+   .trim();
+ }
+
  if (lead.personalized_subject) {
  if (badge) {
  badge.innerText = '✓ Unique AI Copy Ready';
  badge.className = 'text-[10px] px-2 py-0.5 rounded font-mono bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shrink-0 font-bold';
  }
  document.getElementById('outreachSubject').value = lead.personalized_subject;
- document.getElementById('outreachBody').value = lead.personalized_body;
+ document.getElementById('outreachBody').value = cleanOutreachBodyText(lead.personalized_body);
  } else {
  if (badge) {
  badge.innerText = 'Draft Mode';
@@ -5919,8 +5929,9 @@ function openSalesNavOutreachLead(idx) {
  const sName = serviceInfo.service_name || 'growth solutions';
  const cleanCity = extractCleanCity(lead.city || lead.location, lead.address);
  const cityPhrase = cleanCity ? ` in ${cleanCity}` : '';
+ const sigTitle = (serviceInfo.sender_title && serviceInfo.sender_title.toLowerCase() !== (serviceInfo.sender_name || '').toLowerCase()) ? `${serviceInfo.sender_title} • ` : '';
  document.getElementById('outreachSubject').value = `Quick question regarding ${comp} & ${sName}`;
- document.getElementById('outreachBody').value = `Hi ${fn},<br><br>I noticed the impressive work you and the team are doing at <strong>${comp}</strong>${cityPhrase}.<br><br>At <strong>${serviceInfo.agency_name}</strong>, we specialize in <strong>${sName}</strong>. Specifically, ${serviceInfo.value_prop || 'we help companies optimize performance and attract more clients.'}<br><br>${serviceInfo.cta || 'Would you be open for a brief 5-minute chat this Thursday?'}<br><br>Best regards,<br><strong>${serviceInfo.sender_name}</strong><br>${serviceInfo.sender_title ? serviceInfo.sender_title + ' &bull; ' : ''}${serviceInfo.agency_name}`;
+ document.getElementById('outreachBody').value = `Hi ${fn},\n\nI noticed the impressive work you and the team are doing at ${comp}${cityPhrase}.\n\nAt ${serviceInfo.agency_name}, we specialize in ${sName}. Specifically, ${serviceInfo.value_prop || 'we help companies optimize performance and attract more clients.'}\n\n${serviceInfo.cta || 'Would you be open for a brief 5-minute chat this Thursday?'}\n\nBest regards,\n${serviceInfo.sender_name}\n${sigTitle}${serviceInfo.agency_name}`;
  }
 
  renderQueuedLeadsTable();

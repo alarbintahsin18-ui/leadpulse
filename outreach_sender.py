@@ -273,17 +273,24 @@ def generate_personalized_copy(lead, service_info=None, goal="meta_ads"):
     # Specific pain-point observation if detected
     pain_point_text = ""
     if lead.get("buying_reason"):
-        pain_point_text = f"<br><br><em>Specifically noticed: {lead['buying_reason']}</em>"
+        pain_point_text = f"\n\nSpecifically noticed: {lead['buying_reason']}"
 
-    # Generate high-converting individualized email body
-    body = f"""Hi {first_name},<br><br>
-I noticed the impressive work you and the team are doing at <strong>{company}</strong>{city_phrase}.<br><br>
-At <strong>{agency_name}</strong>, we specialize in <strong>{service_name}</strong>. Specifically, {value_prop}{pain_point_text}<br><br>
-Looking at your current setup{website_phrase}, I identified a few direct opportunities that could help {company} attract more high-ticket clients and save valuable team hours.<br><br>
-{cta}<br><br>
-Best regards,<br>
-<strong>{sender_name}</strong><br>
-{sender_title} &bull; {agency_name}"""
+    sig_line = f"{sender_title} • {agency_name}" if sender_title and sender_title.lower() != sender_name.lower() else agency_name
+
+    # Generate clean, human-readable individualized email body (newlines auto-convert to <br> on send)
+    body = f"""Hi {first_name},
+
+I noticed the impressive work you and the team are doing at {company}{city_phrase}.
+
+At {agency_name}, we specialize in {service_name}. Specifically, {value_prop}{pain_point_text}
+
+Looking at your current setup{website_phrase}, I identified a few direct opportunities that could help {company} attract more high-ticket clients and save valuable team hours.
+
+{cta}
+
+Best regards,
+{sender_name}
+{sig_line}"""
 
     return {
         "subject": subject,
