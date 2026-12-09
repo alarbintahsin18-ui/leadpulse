@@ -173,7 +173,7 @@ class LinkedInSalesNavigatorScraper:
         """
         Executes LinkedIn Sales Navigator style OSINT extraction and data enrichment.
         """
-        limit = min(max(int(limit), 5), 100)
+        limit = min(max(int(limit), 1), 100)
         target_role = (role or "CEO, Founder").strip()
         target_industry = (industry or "").strip()
         target_loc = (location or "").strip()
@@ -237,13 +237,14 @@ class LinkedInSalesNavigatorScraper:
                         seen_raw.add(href)
                         raw_results.append(item)
 
-        # Second-pass broader expansion if still below limit
-        if len(raw_results) < limit and target_industry:
+        # Second-pass broader expansion preserving location & role intent if still below limit
+        if len(raw_results) < limit and (target_industry or target_loc):
+            primary_role = roles_split[0] if roles_split else "CEO"
             broader_q = [
-                f"site:linkedin.com/in/ {target_industry} CEO",
-                f"site:linkedin.com/in/ {target_industry} Founder",
-                f"site:linkedin.com/in/ {target_industry} Director {target_loc}".strip(),
-                f"site:linkedin.com/in/ {target_role.split(',')[0]} {target_loc}".strip()
+                f"site:linkedin.com/in/ {primary_role} {target_industry} {target_loc}".strip(),
+                f"site:linkedin.com/in/ Founder {target_industry} {target_loc}".strip(),
+                f"site:linkedin.com/in/ Director {target_industry} {target_loc}".strip(),
+                f"site:linkedin.com/in/ Owner {target_industry} {target_loc}".strip()
             ]
             with ThreadPoolExecutor(max_workers=4) as executor:
                 for b in executor.map(_run_li_q, broader_q):

@@ -577,10 +577,20 @@ def is_client_paid(client_id):
     data = load_clients_data()
     for c in data.get("clients", []):
         if c.get("id") == client_id:
+            if c.get("status") == "suspended":
+                return False
+            exp_str = str(c.get("plan_expires_at", "")).strip()
+            if exp_str:
+                try:
+                    exp_dt = datetime.strptime(exp_str[:19], "%Y-%m-%d %H:%M:%S")
+                    if datetime.now() > exp_dt:
+                        return False
+                except Exception:
+                    pass
             return bool(c.get("is_paid", False) or c.get("plan") in ("premium", "pro", "agency"))
     return False
 
-def activate_paid_status(client_id, plan="premium", add_credits=0, payment_ref=""):
+def activate_paid_status(client_id, plan="premium", add_credits=0, payment_ref="", duration_days=30):
     data = load_clients_data(force_refresh=True)
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     ref_clean = (payment_ref or "").strip().upper()
@@ -595,6 +605,11 @@ def activate_paid_status(client_id, plan="premium", add_credits=0, payment_ref="
                     c["processed_payment_refs"] = processed[-100:]
             c["is_paid"] = True
             c["plan"] = plan
+            try:
+                from datetime import timedelta
+                c["plan_expires_at"] = (datetime.now() + timedelta(days=int(duration_days or 30))).strftime("%Y-%m-%d %H:%M:%S")
+            except Exception:
+                pass
             if add_credits > 0:
                 c["credits"] = int(c.get("credits", 0)) + int(add_credits)
                 # Referral Commission (20% bonus credits to the referrer)

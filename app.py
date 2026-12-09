@@ -622,21 +622,26 @@ def gmaps_search():
 
     if cid not in ("admin", "superadmin"):
         cl = client_manager.get_client(cid)
-        if not cl or cl.get("credits", 0) < 1:
+        avail = int(cl.get("credits", 0)) if cl else 0
+        if not cl or avail < 1:
             return jsonify({
                 "success": False,
-                "message": f"Insufficient credits! Required: at least 1 credit. Available: {cl.get('credits', 0) if cl else 0}. Please recharge.",
+                "message": f"Insufficient credits! Required: at least 1 credit. Available: {avail}. Please recharge.",
                 "credits_error": True,
-                "balance": cl.get("credits", 0) if cl else 0
+                "balance": avail
             }), 402
+        if limit > avail:
+            limit = avail
 
     leads = local_scraper.search_local_businesses(query, location=location, limit=limit)
 
     # Deduct credits for the actual number of leads extracted (1 credit per lead)
     actual_count = len(leads)
     if actual_count > 0:
-        storage_mgr.save_gmaps_leads(leads, query=query, location=location, client_id=cid)
         ok, bal, msg = check_and_deduct_credits(actual_count, f"G-Maps Leads Extracted: {query} in {location} ({actual_count} leads)")
+        if not ok:
+            return jsonify({"success": False, "message": msg, "credits_error": True, "balance": bal}), 402
+        storage_mgr.save_gmaps_leads(leads, query=query, location=location, client_id=cid)
     else:
         cl = client_manager.get_client(cid) if cid not in ("admin", "superadmin") else None
         bal = cl.get("credits", 0) if cl else 999999
@@ -686,13 +691,16 @@ def linkedin_sales_nav_search():
 
     if cid not in ("admin", "superadmin"):
         cl = client_manager.get_client(cid)
-        if not cl or cl.get("credits", 0) < 1:
+        avail = int(cl.get("credits", 0)) if cl else 0
+        if not cl or avail < 1:
             return jsonify({
                 "success": False,
-                "message": f"Insufficient credits! Required: at least 1 credit. Available: {cl.get('credits', 0) if cl else 0}. Please recharge.",
+                "message": f"Insufficient credits! Required: at least 1 credit. Available: {avail}. Please recharge.",
                 "credits_error": True,
-                "balance": cl.get("credits", 0) if cl else 0
+                "balance": avail
             }), 402
+        if limit > avail:
+            limit = avail
 
     leads = linkedin_navigator.search_decision_makers(
         role=role,
@@ -705,8 +713,13 @@ def linkedin_sales_nav_search():
 
     actual_count = len(leads)
     if actual_count > 0:
+        ok, bal, msg = check_and_deduct_credits(actual_count, f"LinkedIn Sales Nav Leads: {role} in {industry} ({actual_count} leads)")
+        if not ok:
+            return jsonify({"success": False, "message": msg, "credits_error": True, "balance": bal}), 402
         storage_mgr.save_linkedin_leads(leads, query=f"{role} {industry} {location}".strip(), client_id=cid)
-    ok, bal, msg = check_and_deduct_credits(actual_count, f"LinkedIn Sales Nav Leads: {role} in {industry} ({actual_count} leads)")
+    else:
+        cl_now = client_manager.get_client(cid) if cid not in ("admin", "superadmin") else None
+        bal = cl_now.get("credits", 0) if cl_now else 999999
 
     # Save into SQLite database
     try:
@@ -847,6 +860,8 @@ def outreach_send():
 
     track_opens = bool(data.get("track_opens", False))
     track_clicks = bool(data.get("track_clicks", False))
+    campaign_id = (data.get("campaign_id") or "").strip() or "single_test"
+    campaign_name = (data.get("campaign_name") or "").strip() or "Single / Test Sends"
     host_url = request.host_url.rstrip("/")
     cid = get_request_client_id()
 
@@ -859,7 +874,9 @@ def outreach_send():
         track_opens=track_opens,
         track_clicks=track_clicks,
         host_url=host_url,
-        client_id=cid
+        client_id=cid,
+        campaign_id=campaign_id,
+        campaign_name=campaign_name
     )
     return jsonify({"success": success, "message": send_msg, "credits_remaining": bal})
 
@@ -928,6 +945,8 @@ def outreach_bulk_send():
     delay = int(data.get("delay_seconds") or data.get("delay", 2))
     track_opens = bool(data.get("track_opens", False))
     track_clicks = bool(data.get("track_clicks", False))
+    campaign_id = (data.get("campaign_id") or "").strip() or f"camp_{int(time.time())}"
+    campaign_name = (data.get("campaign_name") or "").strip() or f"Campaign {datetime.now().strftime('%b %d %H:%M')}"
     host_url = request.host_url.rstrip("/")
     cid = get_request_client_id()
 
@@ -948,7 +967,9 @@ def outreach_bulk_send():
         track_opens=track_opens,
         track_clicks=track_clicks,
         host_url=host_url,
-        client_id=cid
+        client_id=cid,
+        campaign_id=campaign_id,
+        campaign_name=campaign_name
     )
     if not ok_send:
         return jsonify({"success": False, "message": str(res)}), 400
@@ -963,8 +984,21 @@ def outreach_bulk_send():
 
 @app.route("/api/outreach/logs", methods=["GET"])
 def outreach_logs():
+    cid = get_request_client_id()
+    camp_filter = (request.args.get("campaign_id") or "").strip()
     logs = load_logs()
-    return jsonify({"success": True, "logs": logs})
+    if cid and cid not in ("admin", "superadmin"):
+        logs = [l for l in logs if not l.get("client_id") or l.get("client_id") == cid]
+    camp_map = {}
+    for l in logs:
+        c_id = l.get("campaign_id") or "general"
+        c_name = l.get("campaign_name") or "General Outreach"
+        if c_id not in camp_map:
+            camp_map[c_id] = {"id": c_id, "name": c_name, "count": 0}
+        camp_map[c_id]["count"] += 1
+    if camp_filter and camp_filter != "all":
+        logs = [l for l in logs if (l.get("campaign_id") or "general") == camp_filter]
+    return jsonify({"success": True, "logs": logs, "campaigns": list(camp_map.values())})
 
 # ── Tech Stack Detector Route ──
 @app.route("/api/detect-tech", methods=["POST"])
@@ -1805,6 +1839,156 @@ def admin_all_settings():
     })
     resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     return resp
+
+
+# ── Enterprise Admin Panel APIs (Phase 1, 2 & 3) ──
+@app.route("/api/track/visit", methods=["POST"])
+def track_site_visit():
+    import admin_enterprise
+    data = request.json or {}
+    event = (data.get("event") or "visit").strip()
+    utm_campaign = (data.get("utm_campaign") or "").strip()
+    ent = admin_enterprise.load_enterprise_data()
+    ev = ent.setdefault("site_events", {"visitors": 0, "landing_views": 0, "pricing_views": 0, "checkout_views": 0})
+    if event == "visit":
+        ev["visitors"] = int(ev.get("visitors", 0)) + 1
+        ev["landing_views"] = int(ev.get("landing_views", 0)) + 1
+    elif event == "pricing":
+        ev["pricing_views"] = int(ev.get("pricing_views", 0)) + 1
+    elif event == "checkout":
+        ev["checkout_views"] = int(ev.get("checkout_views", 0)) + 1
+    if utm_campaign:
+        for c in ent.get("campaigns", []):
+            if c.get("utm_campaign") == utm_campaign or c.get("name") == utm_campaign:
+                c["clicks"] = int(c.get("clicks", 0)) + 1
+    admin_enterprise.save_enterprise_data(ent)
+    return jsonify({"success": True})
+
+
+@app.route("/api/admin/enterprise/overview", methods=["GET"])
+def admin_enterprise_overview():
+    cid = get_request_client_id()
+    if cid not in ("admin", "superadmin", ""):
+        return jsonify({"success": False, "message": "Unauthorized"}), 403
+    import admin_enterprise
+    clients_data = client_manager.load_clients_data(force_refresh=True)
+    payments = payment_manager.load_payments()
+    outreach_logs = load_logs()
+    saved_cnt = len(storage_mgr.load_history() or []) if hasattr(storage_mgr, "load_history") else 0
+    audits = cloud_store.read_json("leadzio_audits", AUDIT_FILE, default={}, force_refresh=True) or {}
+    overview = admin_enterprise.compute_business_overview(
+        clients_data, payments, outreach_logs,
+        saved_leads_count=saved_cnt,
+        audit_reports_count=len(audits)
+    )
+    ent = admin_enterprise.load_enterprise_data()
+    recs = admin_enterprise.get_growth_recommendations(overview)
+    return jsonify({
+        "success": True,
+        "overview": overview,
+        "recommendations": recs,
+        "enterprise": ent
+    })
+
+
+@app.route("/api/admin/enterprise/customer/<target_cid>/timeline", methods=["GET"])
+def admin_customer_timeline(target_cid):
+    cid = get_request_client_id()
+    if cid not in ("admin", "superadmin", ""):
+        return jsonify({"success": False, "message": "Unauthorized"}), 403
+    import admin_enterprise
+    clients_data = client_manager.load_clients_data(force_refresh=True)
+    payments = payment_manager.load_payments()
+    cl = next((c for c in clients_data.get("clients", []) if c.get("id") == target_cid), None)
+    if not cl:
+        return jsonify({"success": False, "message": "Customer not found"}), 404
+    timeline = admin_enterprise.build_customer_timeline(cl, clients_data, payments)
+    cust_orders = [p for p in payments if p.get("client_id") == target_cid and p.get("status") == "approved"]
+    return jsonify({
+        "success": True,
+        "customer": cl,
+        "timeline": timeline,
+        "orders": cust_orders,
+        "total_spent": sum(float(o.get("amount_bdt", 0) or 0) for o in cust_orders)
+    })
+
+
+@app.route("/api/admin/enterprise/customer/<target_cid>/action", methods=["POST"])
+def admin_customer_action(target_cid):
+    cid = get_request_client_id()
+    if cid not in ("admin", "superadmin", ""):
+        return jsonify({"success": False, "message": "Unauthorized"}), 403
+    import admin_enterprise
+    data = request.json or {}
+    action = (data.get("action") or "").strip()
+    note = (data.get("note") or "").strip()
+    clients_data = client_manager.load_clients_data(force_refresh=True)
+    cl = next((c for c in clients_data.get("clients", []) if c.get("id") == target_cid), None)
+    if not cl:
+        return jsonify({"success": False, "message": "Customer not found"}), 404
+
+    if action == "suspend":
+        cl["status"] = "suspended"
+        client_manager.save_clients_data(clients_data)
+        admin_enterprise.record_admin_audit("Super Admin", "Suspend Account", target_cid, note or cl.get("email", ""))
+        return jsonify({"success": True, "message": "Account suspended."})
+    elif action == "restore":
+        cl["status"] = "active"
+        client_manager.save_clients_data(clients_data)
+        admin_enterprise.record_admin_audit("Super Admin", "Restore Account", target_cid, note or cl.get("email", ""))
+        return jsonify({"success": True, "message": "Account restored."})
+    elif action == "edit":
+        if data.get("name"): cl["name"] = data["name"].strip()
+        if data.get("company"): cl["company"] = data["company"].strip()
+        if data.get("country"): cl["country"] = data["country"].strip()
+        client_manager.save_clients_data(clients_data)
+        admin_enterprise.record_admin_audit("Super Admin", "Edit Profile", target_cid, cl.get("email", ""))
+        return jsonify({"success": True, "message": "Customer profile updated."})
+    elif action == "delete":
+        clients_data["clients"] = [c for c in clients_data.get("clients", []) if c.get("id") != target_cid]
+        client_manager.save_clients_data(clients_data)
+        admin_enterprise.record_admin_audit("Super Admin", "Delete Account", target_cid, cl.get("email", ""))
+        return jsonify({"success": True, "message": "Customer deleted."})
+    elif action == "notify":
+        try:
+            import email_notifier
+            subj = data.get("subject") or "Important Update from Leadzio AI"
+            body = data.get("message") or "We added a quick update to your Leadzio AI account."
+            html = email_notifier._render_html_shell("ACCOUNT NOTICE", subj, f"<p>{body}</p>", "Open Leadzio", "https://leadzio.vercel.app", cl.get("email", ""))
+            email_notifier._send_email(cl.get("email", ""), subj, html)
+            admin_enterprise.record_admin_audit("Super Admin", "Send Notification", target_cid, subj)
+            return jsonify({"success": True, "message": f"Notification sent to {cl.get('email')}"})
+        except Exception as e:
+            return jsonify({"success": False, "message": str(e)}), 500
+    return jsonify({"success": False, "message": "Unsupported action"}), 400
+
+
+@app.route("/api/admin/enterprise/store", methods=["GET", "POST"])
+def admin_enterprise_store_route():
+    cid = get_request_client_id()
+    if cid not in ("admin", "superadmin", ""):
+        return jsonify({"success": False, "message": "Unauthorized"}), 403
+    import admin_enterprise
+    ent = admin_enterprise.load_enterprise_data()
+    if request.method == "GET":
+        return jsonify({"success": True, "enterprise": ent})
+    data = request.json or {}
+    bucket = (data.get("bucket") or "").strip()
+    item = data.get("item")
+    op = (data.get("op") or "add").strip()
+    if bucket not in ("campaigns", "ads", "sales_team", "expenses", "tickets", "email_campaigns", "ab_tests", "admin_roles"):
+        return jsonify({"success": False, "message": "Invalid bucket"}), 400
+    if op == "add" and isinstance(item, dict):
+        item.setdefault("id", str(uuid.uuid4())[:8])
+        item.setdefault("created_at", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+        ent.setdefault(bucket, []).insert(0, item)
+        admin_enterprise.save_enterprise_data(ent)
+        admin_enterprise.record_admin_audit("Super Admin", f"Add {bucket}", item["id"], item.get("name") or item.get("title") or "")
+    elif op == "delete" and data.get("id"):
+        ent[bucket] = [x for x in ent.get(bucket, []) if x.get("id") != data.get("id")]
+        admin_enterprise.save_enterprise_data(ent)
+        admin_enterprise.record_admin_audit("Super Admin", f"Delete {bucket}", data.get("id"), "")
+    return jsonify({"success": True, "enterprise": ent})
 
 @app.route("/api/admin/settings/test-email", methods=["POST"])
 def admin_test_email_route():

@@ -60,6 +60,12 @@
  color: #F3F4F6;
  -webkit-font-smoothing: antialiased;
  -moz-osx-font-smoothing: grayscale;
+ overflow-x: hidden;
+ }
+ @media (max-width: 640px) {
+   h1, h2, h3 { word-break: break-word; }
+   .truncate { white-space: normal; word-break: break-word; }
+   table td, table th { white-space: nowrap; font-size: 11px; padding: 8px 10px !important; }
  }
  .font-mono {
  font-family: 'JetBrains Mono', monospace;
@@ -335,6 +341,26 @@
  <span>Anti-Spam Delay Protected</span>
  </div>
  </div>
+ </div>
+
+ <!-- Quick Pro Shortcuts & Live Status Strip -->
+ <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+ <button type="button" onclick="switchTab('gmaps')" class="p-3.5 rounded-2xl bg-gray-900/70 hover:bg-gray-800/80 border border-gray-800 hover:border-emerald-500/40 text-left transition cursor-pointer">
+ <div class="text-xs font-extrabold text-emerald-400 flex items-center gap-1.5"><i class="fa-solid fa-map-location-dot"></i> G-Maps Scraper</div>
+ <div class="text-[11px] text-gray-400 mt-1">Find local clients + gaps</div>
+ </button>
+ <button type="button" onclick="switchTab('salesnav')" class="p-3.5 rounded-2xl bg-gray-900/70 hover:bg-gray-800/80 border border-gray-800 hover:border-blue-500/40 text-left transition cursor-pointer">
+ <div class="text-xs font-extrabold text-blue-400 flex items-center gap-1.5"><i class="fa-brands fa-linkedin"></i> Sales Navigator</div>
+ <div class="text-[11px] text-gray-400 mt-1">C-Suite &amp; CPA decision makers</div>
+ </button>
+ <button type="button" onclick="switchTab('email')" class="p-3.5 rounded-2xl bg-gray-900/70 hover:bg-gray-800/80 border border-gray-800 hover:border-purple-500/40 text-left transition cursor-pointer">
+ <div class="text-xs font-extrabold text-purple-400 flex items-center gap-1.5"><i class="fa-solid fa-envelope-circle-check"></i> Email Verifier</div>
+ <div class="text-[11px] text-gray-400 mt-1">Export Verified / Personal CSV</div>
+ </button>
+ <button type="button" onclick="switchTab('outreach')" class="p-3.5 rounded-2xl bg-gray-900/70 hover:bg-gray-800/80 border border-gray-800 hover:border-pink-500/40 text-left transition cursor-pointer">
+ <div class="text-xs font-extrabold text-pink-400 flex items-center gap-1.5"><i class="fa-solid fa-paper-plane"></i> AI Outreach</div>
+ <div class="text-[11px] text-gray-400 mt-1">Spam check + Campaign stats</div>
+ </button>
  </div>
 
  <!-- 3-STEP STREAMLINED WORKFLOW PIPELINE -->
@@ -784,8 +810,14 @@
  <button onclick="sendAllGmapsLeadsToOutreach()" id="btnOutreachGmaps" class="hidden px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-cyan-600 hover:bg-cyan-500 transition shadow-md flex items-center gap-1.5">
  <i class="fa-solid fa-paper-plane"></i> Send to AI Cold Outreach
  </button>
- <button onclick="exportGmapsToCsv()" id="btnExportGmaps" class="hidden px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 transition shadow-md flex items-center gap-1.5">
- <i class="fa-solid fa-download"></i> Export CSV
+ <button onclick="exportGmapsToCsv('all')" id="btnExportGmaps" class="hidden px-3 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 transition shadow-md flex items-center gap-1.5 cursor-pointer">
+ <i class="fa-solid fa-download"></i> Export All CSV
+ </button>
+ <button onclick="exportGmapsToCsv('verified')" id="btnExportGmapsVerified" class="hidden px-3 py-2 rounded-xl text-xs font-bold text-white bg-teal-600 hover:bg-teal-500 transition shadow-md flex items-center gap-1.5 cursor-pointer">
+ <i class="fa-solid fa-circle-check"></i> Verified Only
+ </button>
+ <button onclick="exportPersonalEmailsOnly('gmaps')" id="btnExportPersonalGmaps" class="hidden px-3 py-2 rounded-xl text-xs font-bold text-white bg-amber-600 hover:bg-amber-500 transition shadow-md flex items-center gap-1.5 cursor-pointer" title="Download only personal / named emails (excludes info@, support@, contact@)">
+ <i class="fa-solid fa-user-check"></i> Personal Emails Only
  </button>
  <button onclick="copyGmapsForGoogleSheets()" id="btnSheetsGmaps" class="hidden px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-teal-700 hover:bg-teal-600 transition shadow-md flex items-center gap-1.5" title="Copy table as Tab-Separated Values for instant Paste into Google Sheets">
  <i class="fa-solid fa-table"></i> Google Sheets Copy
@@ -1141,8 +1173,14 @@
  <button onclick="copySalesNavForSheets()" id="btnSheetsSalesNav" class="hidden px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-teal-700 hover:bg-teal-600 transition shadow-md flex items-center gap-1.5 cursor-pointer" title="Copy table as TSV for instant Paste into Google Sheets">
  <i class="fa-solid fa-table"></i> Google Sheets Copy
  </button>
- <button onclick="exportSalesNavCsv()" id="btnExportSalesNav" class="hidden px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 transition shadow-md flex items-center gap-1.5 cursor-pointer">
- <i class="fa-solid fa-download"></i> Export CSV
+ <button onclick="exportSalesNavCsv('all')" id="btnExportSalesNav" class="hidden px-3 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 transition shadow-md flex items-center gap-1.5 cursor-pointer">
+ <i class="fa-solid fa-download"></i> Export All CSV
+ </button>
+ <button onclick="exportSalesNavCsv('email_only')" id="btnExportSalesNavEmail" class="hidden px-3 py-2 rounded-xl text-xs font-bold text-white bg-teal-600 hover:bg-teal-500 transition shadow-md flex items-center gap-1.5 cursor-pointer">
+ <i class="fa-solid fa-envelope-circle-check"></i> With Email Only
+ </button>
+ <button onclick="exportPersonalEmailsOnly('salesnav')" id="btnExportPersonalSalesNav" class="hidden px-3 py-2 rounded-xl text-xs font-bold text-white bg-amber-600 hover:bg-amber-500 transition shadow-md flex items-center gap-1.5 cursor-pointer" title="Download only personal / named emails (excludes info@, support@, contact@)">
+ <i class="fa-solid fa-user-check"></i> Personal Emails Only
  </button>
  </div>
  </div>
@@ -1407,9 +1445,23 @@
  <i class="fa-solid fa-list-check text-purple-400"></i>
  <span>Bulk Verification Report (<span id="bulkVerifyCount" class="text-purple-400">0</span>):</span>
  </div>
- <button onclick="sendVerifiedEmailsToOutreach()" class="text-xs font-bold text-cyan-400 hover:underline flex items-center gap-1">
- <i class="fa-solid fa-paper-plane"></i> Send Valid Emails to Cold Outreach
+ <div class="flex items-center gap-2.5 flex-wrap">
+ <button type="button" onclick="exportBulkVerifyCsv('verified')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold transition cursor-pointer">
+ <i class="fa-solid fa-check mr-1"></i>Verified CSV
  </button>
+ <button type="button" onclick="exportBulkVerifyCsv('unverified')" class="px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 text-[11px] font-bold transition cursor-pointer">
+ <i class="fa-solid fa-xmark mr-1"></i>Unverified CSV
+ </button>
+ <button type="button" onclick="exportBulkVerifyCsv('all')" class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 text-[11px] font-bold transition cursor-pointer">
+ <i class="fa-solid fa-download mr-1"></i>All CSV
+ </button>
+ <button onclick="exportPersonalEmailsOnly('verifier')" class="text-xs font-bold text-amber-400 hover:underline flex items-center gap-1 cursor-pointer">
+ <i class="fa-solid fa-user-check"></i> Personal Only
+ </button>
+ <button onclick="sendVerifiedEmailsToOutreach()" class="text-xs font-bold text-cyan-400 hover:underline flex items-center gap-1 cursor-pointer">
+ <i class="fa-solid fa-paper-plane"></i> Send Valid to Outreach
+ </button>
+ </div>
  </div>
 
  <div class="overflow-x-auto rounded-2xl border border-gray-800 bg-gray-950/40">
@@ -1677,6 +1729,9 @@
      </div>
    </div>
 
+   <div class="mb-2">
+     <input type="text" id="outreachCampaignName" placeholder="Campaign Name (e.g. Miami Dentists - Dec)" class="w-full bg-gray-900 border border-gray-800 text-xs text-white px-3.5 py-2 rounded-xl focus:border-cyan-500 focus:outline-none">
+   </div>
    <button type="button" onclick="executeLaunchBulkCampaign()" id="btnLaunchBulkOutreach" class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-black font-black text-sm shadow-xl shadow-emerald-500/20 transition flex items-center justify-center gap-2 cursor-pointer">
      <i class="fa-solid fa-paper-plane"></i>
      <span>3. Send Bulk Campaign Now</span>
@@ -1692,7 +1747,10 @@
  <span class="text-xs font-bold text-white flex items-center gap-1.5">
  <i class="fa-solid fa-chart-line text-cyan-400"></i> Outreach Campaign Report &amp; Live Tracking:
  </span>
- <div class="flex items-center gap-3">
+ <div class="flex items-center gap-2 flex-wrap">
+ <select id="outreachCampaignFilter" onchange="loadOutreachLogs()" class="bg-gray-900 border border-gray-800 text-xs text-cyan-300 font-semibold px-2.5 py-1 rounded-lg focus:outline-none">
+ <option value="all">All Campaigns</option>
+ </select>
  <button type="button" onclick="exportOutreachReportCsv()" class="text-xs text-emerald-400 hover:underline flex items-center gap-1 font-bold cursor-pointer">
  <i class="fa-solid fa-file-csv text-[11px]"></i> Export Report (CSV)
  </button>
@@ -1754,7 +1812,150 @@
  <span>Admin Command Portal • Revenue & Balance Controller</span>
  </div>
  <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">
- Client Accounts, Credits & Payment Management
+ Enterprise Business &amp; Growth Command Center
+ </h2>
+ <p class="text-xs text-gray-400">Real-time Revenue, Customer Timeline, Marketing Attribution, Sales Team, Finance &amp; Growth Intelligence.</p>
+ </div>
+ <button type="button" onclick="loadAdminEnterpriseOverview()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs transition cursor-pointer shrink-0">
+ <i class="fa-solid fa-rotate mr-1"></i> Refresh Enterprise Metrics
+ </button>
+ </div>
+ </div>
+
+ <!-- Enterprise Admin Sidebar + Multi-Module Workspace -->
+ <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+ <!-- Left Navigation Sidebar -->
+ <aside class="lg:col-span-3 bg-gray-950/90 border border-gray-800 rounded-2xl p-3 space-y-1.5 text-xs">
+ <div class="px-3 py-1 text-[10px] font-mono text-gray-500 uppercase font-bold">Core</div>
+ <button type="button" onclick="switchAdminSubTab('overview')" id="admNav_overview" class="adm-nav-btn w-full text-left px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-300 font-bold flex items-center gap-2 cursor-pointer"><i class="fa-solid fa-gauge-high w-4"></i> Business Overview</button>
+ <button type="button" onclick="switchAdminSubTab('customers')" id="admNav_customers" class="adm-nav-btn w-full text-left px-3 py-2 rounded-xl text-gray-300 hover:bg-gray-900 font-semibold flex items-center gap-2 cursor-pointer"><i class="fa-solid fa-users w-4"></i> Customers &amp; Timeline</button>
+ <div class="px-3 pt-2 pb-1 text-[10px] font-mono text-gray-500 uppercase font-bold">Growth &amp; Sales</div>
+ <button type="button" onclick="switchAdminSubTab('marketing')" id="admNav_marketing" class="adm-nav-btn w-full text-left px-3 py-2 rounded-xl text-gray-300 hover:bg-gray-900 font-semibold flex items-center gap-2 cursor-pointer"><i class="fa-solid fa-bullhorn w-4"></i> Marketing &amp; Ads</button>
+ <button type="button" onclick="switchAdminSubTab('sales')" id="admNav_sales" class="adm-nav-btn w-full text-left px-3 py-2 rounded-xl text-gray-300 hover:bg-gray-900 font-semibold flex items-center gap-2 cursor-pointer"><i class="fa-solid fa-user-tie w-4"></i> Sales Team &amp; Targets</button>
+ <div class="px-3 pt-2 pb-1 text-[10px] font-mono text-gray-500 uppercase font-bold">Finance &amp; Retention</div>
+ <button type="button" onclick="switchAdminSubTab('finance')" id="admNav_finance" class="adm-nav-btn w-full text-left px-3 py-2 rounded-xl text-gray-300 hover:bg-gray-900 font-semibold flex items-center gap-2 cursor-pointer"><i class="fa-solid fa-coins w-4"></i> Finance &amp; Profit</button>
+ <button type="button" onclick="switchAdminSubTab('retention')" id="admNav_retention" class="adm-nav-btn w-full text-left px-3 py-2 rounded-xl text-gray-300 hover:bg-gray-900 font-semibold flex items-center gap-2 cursor-pointer"><i class="fa-solid fa-headset w-4"></i> Retention &amp; Support</button>
+ <div class="px-3 pt-2 pb-1 text-[10px] font-mono text-gray-500 uppercase font-bold">Intelligence &amp; System</div>
+ <button type="button" onclick="switchAdminSubTab('intelligence')" id="admNav_intelligence" class="adm-nav-btn w-full text-left px-3 py-2 rounded-xl text-gray-300 hover:bg-gray-900 font-semibold flex items-center gap-2 cursor-pointer"><i class="fa-solid fa-brain w-4"></i> Growth Intelligence</button>
+ <button type="button" onclick="switchAdminSubTab('security')" id="admNav_security" class="adm-nav-btn w-full text-left px-3 py-2 rounded-xl text-gray-300 hover:bg-gray-900 font-semibold flex items-center gap-2 cursor-pointer"><i class="fa-solid fa-shield-halved w-4"></i> Roles &amp; Audit Logs</button>
+ </aside>
+
+ <!-- Right Enterprise Content Stage -->
+ <div class="lg:col-span-9 space-y-5">
+ <!-- 1. BUSINESS OVERVIEW -->
+ <div id="admTab_overview" class="adm-subtab space-y-4">
+ <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="entOverviewKpis">
+ <div class="bg-gray-950/90 border border-gray-800 rounded-2xl p-4"><div class="text-[10px] font-mono text-gray-400">TOTAL REVENUE</div><div id="entRevTotal" class="text-xl font-black text-emerald-400 mt-1">৳0</div><div id="entRevSub" class="text-[11px] text-gray-500 mt-0.5">Net Profit: ৳0</div></div>
+ <div class="bg-gray-950/90 border border-gray-800 rounded-2xl p-4"><div class="text-[10px] font-mono text-gray-400">CUSTOMERS (PAID)</div><div id="entCustTotal" class="text-xl font-black text-white mt-1">0</div><div id="entCustSub" class="text-[11px] text-cyan-400 mt-0.5">Paid: 0 • Returning: 0</div></div>
+ <div class="bg-gray-950/90 border border-gray-800 rounded-2xl p-4"><div class="text-[10px] font-mono text-gray-400">CREDITS USED / SOLD</div><div id="entCredTotal" class="text-xl font-black text-amber-400 mt-1">0</div><div id="entCredSub" class="text-[11px] text-gray-400 mt-0.5">Repurchase: 0%</div></div>
+ <div class="bg-gray-950/90 border border-gray-800 rounded-2xl p-4"><div class="text-[10px] font-mono text-gray-400">MARKETING ROAS / CAC</div><div id="entMktTotal" class="text-xl font-black text-purple-400 mt-1">0x</div><div id="entMktSub" class="text-[11px] text-gray-400 mt-0.5">CAC: ৳0</div></div>
+ </div>
+ <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+ <div class="bg-gray-950/90 border border-gray-800 rounded-2xl p-4 space-y-2 text-xs">
+ <div class="font-extrabold text-white border-b border-gray-800 pb-2">Revenue &amp; Product Breakdown</div>
+ <div id="entRevDetails" class="grid grid-cols-2 gap-2 text-gray-300">Loading...</div>
+ </div>
+ <div class="bg-gray-950/90 border border-gray-800 rounded-2xl p-4 space-y-2 text-xs">
+ <div class="font-extrabold text-white border-b border-gray-800 pb-2">Product Usage &amp; Feature Stats</div>
+ <div id="entProdDetails" class="grid grid-cols-2 gap-2 text-gray-300">Loading...</div>
+ </div>
+ </div>
+ </div>
+
+ <!-- 2. CUSTOMERS & TIMELINE -->
+ <div id="admTab_customers" class="adm-subtab hidden bg-gray-950/90 border border-gray-800 rounded-2xl p-5 space-y-4">
+ <div class="flex flex-wrap items-center justify-between gap-2">
+ <h3 class="text-sm font-black text-white">Customer Segments &amp; Activity Timeline</h3>
+ <select id="entCustSegmentFilter" onchange="renderEnterpriseCustomerList()" class="bg-gray-900 border border-gray-800 text-xs text-white px-3 py-1.5 rounded-xl">
+ <option value="all">All Customers</option>
+ <option value="paid">Paid Customers</option>
+ <option value="free">Free Customers</option>
+ <option value="zero_credits">Zero Credits (0 Cr)</option>
+ <option value="low_credits">Low Credits (&le;15 Cr)</option>
+ <option value="suspended">Suspended</option>
+ </select>
+ </div>
+ <div class="overflow-x-auto rounded-xl border border-gray-800">
+ <table class="w-full text-left text-xs text-gray-300">
+ <thead class="bg-gray-900 text-gray-400 text-[10px] font-mono uppercase"><tr><th class="p-2.5">Customer</th><th class="p-2.5">Plan / Status</th><th class="p-2.5">Credits</th><th class="p-2.5 text-right">Actions</th></tr></thead>
+ <tbody id="entCustomerTableBody" class="divide-y divide-gray-800"></tbody>
+ </table>
+ </div>
+ </div>
+
+ <!-- 3. MARKETING & ADS + FUNNEL -->
+ <div id="admTab_marketing" class="adm-subtab hidden bg-gray-950/90 border border-gray-800 rounded-2xl p-5 space-y-4">
+ <h3 class="text-sm font-black text-white">Marketing Command Center &amp; Acquisition Funnel</h3>
+ <div id="entFunnelBox" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs"></div>
+ <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 pt-2 border-t border-gray-800">
+ <input id="entCampName" placeholder="Campaign Name" class="bg-gray-900 border border-gray-800 text-xs text-white px-3 py-2 rounded-xl">
+ <input id="entCampPlatform" placeholder="Platform (Facebook/YT)" class="bg-gray-900 border border-gray-800 text-xs text-white px-3 py-2 rounded-xl">
+ <input id="entCampBudget" type="number" placeholder="Budget (BDT)" class="bg-gray-900 border border-gray-800 text-xs text-white px-3 py-2 rounded-xl">
+ <input id="entCampSpend" type="number" placeholder="Actual Spend" class="bg-gray-900 border border-gray-800 text-xs text-white px-3 py-2 rounded-xl">
+ <button type="button" onclick="addEnterpriseItem('campaigns')" class="bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs rounded-xl px-3 py-2 cursor-pointer">+ Add Campaign</button>
+ </div>
+ <div id="entCampaignsList" class="space-y-2 text-xs"></div>
+ </div>
+
+ <!-- 4. SALES TEAM & COMMISSIONS -->
+ <div id="admTab_sales" class="adm-subtab hidden bg-gray-950/90 border border-gray-800 rounded-2xl p-5 space-y-4">
+ <h3 class="text-sm font-black text-white">Sales Team, Targets &amp; Commissions</h3>
+ <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+ <input id="entRepName" placeholder="Rep / Marketer Name" class="bg-gray-900 border border-gray-800 text-xs text-white px-3 py-2 rounded-xl">
+ <input id="entRepTarget" type="number" placeholder="Monthly Target (BDT)" class="bg-gray-900 border border-gray-800 text-xs text-white px-3 py-2 rounded-xl">
+ <input id="entRepComm" type="number" placeholder="Commission %" class="bg-gray-900 border border-gray-800 text-xs text-white px-3 py-2 rounded-xl">
+ <button type="button" onclick="addEnterpriseItem('sales_team')" class="bg-cyan-500 hover:bg-cyan-400 text-black font-black text-xs rounded-xl px-3 py-2 cursor-pointer">+ Add Member</button>
+ </div>
+ <div id="entSalesList" class="space-y-2 text-xs"></div>
+ </div>
+
+ <!-- 5. FINANCE & PROFIT -->
+ <div id="admTab_finance" class="adm-subtab hidden bg-gray-950/90 border border-gray-800 rounded-2xl p-5 space-y-4">
+ <h3 class="text-sm font-black text-white">Finance Ledger &amp; Net Profit (Net Revenue - Expenses)</h3>
+ <div id="entFinanceSummary" class="grid grid-cols-3 gap-3 text-xs"></div>
+ <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+ <input id="entExpTitle" placeholder="Expense (Server/Salary/Ads)" class="bg-gray-900 border border-gray-800 text-xs text-white px-3 py-2 rounded-xl">
+ <input id="entExpCategory" placeholder="Category" class="bg-gray-900 border border-gray-800 text-xs text-white px-3 py-2 rounded-xl">
+ <input id="entExpAmount" type="number" placeholder="Amount (BDT)" class="bg-gray-900 border border-gray-800 text-xs text-white px-3 py-2 rounded-xl">
+ <button type="button" onclick="addEnterpriseItem('expenses')" class="bg-amber-500 hover:bg-amber-400 text-black font-black text-xs rounded-xl px-3 py-2 cursor-pointer">+ Log Expense</button>
+ </div>
+ <div id="entExpensesList" class="space-y-2 text-xs"></div>
+ </div>
+
+ <!-- 6. RETENTION & SUPPORT -->
+ <div id="admTab_retention" class="adm-subtab hidden bg-gray-950/90 border border-gray-800 rounded-2xl p-5 space-y-4">
+ <h3 class="text-sm font-black text-white">Support Tickets &amp; Retention Center</h3>
+ <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+ <input id="entTicketTitle" placeholder="Ticket / Feedback Subject" class="bg-gray-900 border border-gray-800 text-xs text-white px-3 py-2 rounded-xl">
+ <input id="entTicketEmail" placeholder="Customer Email" class="bg-gray-900 border border-gray-800 text-xs text-white px-3 py-2 rounded-xl">
+ <button type="button" onclick="addEnterpriseItem('tickets')" class="bg-purple-500 hover:bg-purple-400 text-white font-black text-xs rounded-xl px-3 py-2 cursor-pointer">+ Add Ticket</button>
+ </div>
+ <div id="entTicketsList" class="space-y-2 text-xs"></div>
+ </div>
+
+ <!-- 7. GROWTH INTELLIGENCE -->
+ <div id="admTab_intelligence" class="adm-subtab hidden bg-gray-950/90 border border-gray-800 rounded-2xl p-5 space-y-4">
+ <h3 class="text-sm font-black text-white">Growth Intelligence &amp; Forecasts (Estimates)</h3>
+ <div id="entRecommendationsList" class="space-y-2.5 text-xs"></div>
+ </div>
+
+ <!-- 8. ROLES & AUDIT LOGS -->
+ <div id="admTab_security" class="adm-subtab hidden bg-gray-950/90 border border-gray-800 rounded-2xl p-5 space-y-4">
+ <h3 class="text-sm font-black text-white">Admin Roles &amp; Security Audit Log</h3>
+ <div id="entAuditLogsList" class="space-y-1.5 text-xs max-h-72 overflow-y-auto"></div>
+ </div>
+ </div>
+ </div>
+
+ <!-- Customer Activity Timeline Modal -->
+ <div id="entCustomerTimelineModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+ <div class="bg-[#0b0f17] border border-gray-800 rounded-3xl max-w-xl w-full p-6 space-y-4 relative max-h-[85vh] overflow-y-auto">
+ <button type="button" onclick="document.getElementById('entCustomerTimelineModal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
+ <h3 id="entTimelineTitle" class="text-base font-black text-white">Customer Activity Timeline</h3>
+ <div id="entTimelineMeta" class="text-xs text-gray-400"></div>
+ <div id="entTimelineBody" class="space-y-2.5 text-xs"></div>
+ </div>
+ </div>
  </h2>
  <p class="text-xs sm:text-sm text-gray-400 max-w-2xl leading-relaxed">
  Approve bKash & Nagad payments, allocate client credits, unlock Premium statuses, and monitor gross revenue.
@@ -2675,7 +2876,7 @@
  <i class="fa-solid fa-gift text-amber-400"></i> New User Welcome Bonus
  </div>
  <h4 class="text-base font-black text-white">50 Free Bonus Credits!</h4>
- <p class="text-xs text-gray-300">Get 250 verified extraction credits immediately upon Google sign-in.</p>
+ <p class="text-xs text-gray-300">Get 50 verified extraction credits immediately upon Google sign-in.</p>
  <div class="pt-1 flex items-center justify-center gap-1 text-[11px] text-amber-300/90 font-mono">
  <i class="fa-solid fa-shield-halved text-emerald-400"></i>
  <span>1 free trial of 50 credits per verified account</span>
@@ -2716,9 +2917,12 @@
  Leadzio AI Pricing Plans
  </h2>
  <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">
- Free trial credits from Google sign-in cover Lead Extractor.<br>
- Upgrade via <b class="text-pink-300">bKash</b> or <b class="text-amber-300">Nagad</b> to unlock <b class="text-purple-300">Email Verifier</b> &amp; <b class="text-cyan-300">Cold Outreach</b>.
+ International cards/USDT via <b class="text-amber-300">Binance Pay / Global Card</b> or instant local payment via <b class="text-pink-300">bKash</b> &amp; <b class="text-amber-300">Nagad</b>.
  </p>
+ <div class="inline-flex items-center gap-1 bg-gray-900 border border-gray-800 p-1 rounded-xl mt-2">
+ <button type="button" id="currUsdBtn" onclick="setPricingCurrency('USD')" class="px-3 py-1 rounded-lg text-xs font-extrabold bg-emerald-500 text-black transition cursor-pointer">$ USD (Global)</button>
+ <button type="button" id="currBdtBtn" onclick="setPricingCurrency('BDT')" class="px-3 py-1 rounded-lg text-xs font-extrabold text-gray-400 hover:text-white transition cursor-pointer">৳ BDT (Bangladesh)</button>
+ </div>
  </div>
 
  <!-- Live Promotional Offer Banner (Admin Driven) -->
@@ -2741,10 +2945,10 @@
  </div>
  <div>
  <div class="flex items-baseline gap-1.5">
- <span class="text-3xl font-black text-white font-mono">BDT 500</span>
- <span class="text-xs text-gray-400 font-bold uppercase font-mono">BDT</span>
+ <span id="pkgPrice_starter_500" class="text-3xl font-black text-white font-mono">$5</span>
+ <span id="pkgCurr_starter_500" class="text-xs text-gray-400 font-bold uppercase font-mono">USD</span>
  </div>
- <p class="text-xs text-gray-400 mt-0.5">BDT 1.00 per verified lead</p>
+ <p id="pkgSub_starter_500" class="text-xs text-gray-400 mt-0.5">$0.01/lead &bull; ৳500 via bKash/Nagad</p>
  </div>
  <div class="border-t border-gray-800/80 pt-3 space-y-2.5 text-xs text-gray-300">
  <div class="flex items-center gap-2">
@@ -2766,7 +2970,7 @@
  </div>
  </div>
  <button type="button" class="w-full py-2.5 rounded-xl bg-gray-800 group-hover:bg-cyan-600 text-white font-bold text-xs border border-gray-700 group-hover:border-cyan-500 transition flex items-center justify-center gap-1.5 shadow">
- <span>Select Starter (BDT 500)</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
+ <span>Select Starter ($5 / ৳500)</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
  </button>
  </div>
 
@@ -2782,10 +2986,10 @@
  </div>
  <div>
  <div class="flex items-baseline gap-1.5">
- <span class="text-3xl font-black text-white font-mono">BDT 1,800</span>
- <span class="text-xs text-emerald-400 font-bold uppercase font-mono">BDT</span>
+ <span id="pkgPrice_growth_2000" class="text-3xl font-black text-white font-mono">$18</span>
+ <span id="pkgCurr_growth_2000" class="text-xs text-emerald-400 font-bold uppercase font-mono">USD</span>
  </div>
- <p class="text-xs text-emerald-400 font-medium mt-0.5">BDT 0.90 per lead (10% Discount)</p>
+ <p id="pkgSub_growth_2000" class="text-xs text-emerald-400 font-medium mt-0.5">10% Off &bull; ৳1,800 via bKash/Nagad</p>
  </div>
  <div class="border-t border-gray-800/80 pt-3 space-y-2.5 text-xs text-gray-200">
  <div class="flex items-center gap-2">
@@ -2807,7 +3011,7 @@
  </div>
  </div>
  <button type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs shadow-md shadow-emerald-500/20 transition flex items-center justify-center gap-1.5">
- <span>Select Growth Pro (BDT 1,800)</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
+ <span>Select Growth Pro ($18 / ৳1,800)</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
  </button>
  </div>
 
@@ -2820,10 +3024,10 @@
  </div>
  <div>
  <div class="flex items-baseline gap-1.5">
- <span class="text-3xl font-black text-white font-mono">BDT 4,000</span>
- <span class="text-xs text-gray-400 font-bold uppercase font-mono">BDT</span>
+ <span id="pkgPrice_agency_5000" class="text-3xl font-black text-white font-mono">$40</span>
+ <span id="pkgCurr_agency_5000" class="text-xs text-gray-400 font-bold uppercase font-mono">USD</span>
  </div>
- <p class="text-xs text-amber-400 font-medium mt-0.5">BDT 0.80 per lead (20% Discount)</p>
+ <p id="pkgSub_agency_5000" class="text-xs text-amber-400 font-medium mt-0.5">20% Off &bull; ৳4,000 via bKash/Nagad</p>
  </div>
  <div class="border-t border-gray-800/80 pt-3 space-y-2.5 text-xs text-gray-300">
  <div class="flex items-center gap-2">
@@ -2845,7 +3049,7 @@
  </div>
  </div>
  <button type="button" class="w-full py-2.5 rounded-xl bg-gray-800 group-hover:bg-amber-500 group-hover:text-black text-white font-bold text-xs border border-gray-700 group-hover:border-amber-500 transition flex items-center justify-center gap-1.5 shadow">
- <span>Select Agency Pro (BDT 4,000)</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
+ <span>Select Agency Pro ($40 / ৳4,000)</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
  </button>
  </div>
  </div>
@@ -3545,9 +3749,9 @@ Body: {"query": "Dentist", "location": "Dhaka", "limit": 10}</pre>
         <i class="fa-solid fa-circle-check text-pink-400"></i> Partner & Referral Rewards:
       </div>
       <ul class="space-y-1.5 text-gray-400 pl-4 list-disc">
-        <li><strong class="text-pink-300">+100 Credits</strong> automatically awarded when your referral signs up.</li>
-        <li>Your friend gets <strong class="text-emerald-300">+50 Welcome Bonus Credits</strong> on top of trial!</li>
-        <li><strong class="text-amber-300">+20% Lifetime Commission</strong> in bonus credits whenever they recharge!</li>
+        <li><strong id="refInviterBonusText" class="text-pink-300">+100 Credits</strong> automatically awarded when your referral signs up.</li>
+        <li>Your friend gets <strong id="refFriendBonusText" class="text-emerald-300">+50 Welcome Bonus Credits</strong> on top of trial!</li>
+        <li><strong id="refCommText" class="text-amber-300">+20% Lifetime Commission</strong> in bonus credits whenever they recharge!</li>
       </ul>
     </div>
   </div>
@@ -4688,6 +4892,8 @@ Body: {"query": "Dentist", "location": "Dhaka", "limit": 10}</pre>
  loadBox.classList.remove('hidden');
  resBox.classList.add('hidden');
  if (btnExp) btnExp.classList.add('hidden');
+ const bGv = document.getElementById('btnExportGmapsVerified'); if (bGv) bGv.classList.add('hidden');
+ const bGp = document.getElementById('btnExportPersonalGmaps'); if (bGp) bGp.classList.add('hidden');
  if (btnSheets) btnSheets.classList.add('hidden');
  if (btnWebhook) btnWebhook.classList.add('hidden');
  if (btnOutreach) btnOutreach.classList.add('hidden');
@@ -4705,6 +4911,8 @@ Body: {"query": "Dentist", "location": "Dhaka", "limit": 10}</pre>
  currentGmapsLeads = d.data;
  renderGmapsTable(d.data);
  if (btnExp) btnExp.classList.remove('hidden');
+ const bGv2 = document.getElementById('btnExportGmapsVerified'); if (bGv2) bGv2.classList.remove('hidden');
+ const bGp2 = document.getElementById('btnExportPersonalGmaps'); if (bGp2) bGp2.classList.remove('hidden');
  if (btnSheets) btnSheets.classList.remove('hidden');
  if (btnWebhook) btnWebhook.classList.remove('hidden');
  if (btnOutreach) btnOutreach.classList.remove('hidden');
@@ -4945,6 +5153,8 @@ Body: {"query": "Dentist", "location": "Dhaka", "limit": 10}</pre>
   if (loadBox) loadBox.classList.remove('hidden');
   if (resBox) resBox.classList.add('hidden');
   if (btnExp) btnExp.classList.add('hidden');
+  const bSe = document.getElementById('btnExportSalesNavEmail'); if (bSe) bSe.classList.add('hidden');
+  const bSp = document.getElementById('btnExportPersonalSalesNav'); if (bSp) bSp.classList.add('hidden');
   if (btnSheets) btnSheets.classList.add('hidden');
   if (btnOutreach) btnOutreach.classList.add('hidden');
 
@@ -4966,6 +5176,8 @@ Body: {"query": "Dentist", "location": "Dhaka", "limit": 10}</pre>
       currentSalesNavLeads = d.data || [];
       renderSalesNavTable(currentSalesNavLeads);
       if (btnExp) btnExp.classList.remove('hidden');
+      const bSe2 = document.getElementById('btnExportSalesNavEmail'); if (bSe2) bSe2.classList.remove('hidden');
+      const bSp2 = document.getElementById('btnExportPersonalSalesNav'); if (bSp2) bSp2.classList.remove('hidden');
       if (btnSheets) btnSheets.classList.remove('hidden');
       if (btnOutreach) btnOutreach.classList.remove('hidden');
       showToast(`✓ Found ${currentSalesNavLeads.length} verified LinkedIn decision makers!`, "success");
@@ -5131,14 +5343,19 @@ function openSalesNavOutreachLead(idx) {
  });
  }
 
- function exportSalesNavCsv() {
+ function exportSalesNavCsv(mode = 'all') {
  if (!currentSalesNavLeads || currentSalesNavLeads.length === 0) {
  showToast("No leads found to download!", "info");
  return;
  }
+ let list = currentSalesNavLeads;
+ if (mode === 'email_only') {
+ list = currentSalesNavLeads.filter(l => l.email && l.email.includes('@'));
+ if (list.length === 0) { showToast("No leads with email found in this batch.", "info"); return; }
+ }
  const headers = ["Full Name", "Title", "Seniority", "Company", "Industry", "Location", "LinkedIn URL", "Corporate Email", "Direct Phone", "Website"];
  const csvRows = [headers.join(",")];
- currentSalesNavLeads.forEach(l => {
+ list.forEach(l => {
  const row = [
  `"${(l.name || '').replace(/"/g, '""')}"`,
  `"${(l.title || '').replace(/"/g, '""')}"`,
@@ -5452,13 +5669,98 @@ function openSalesNavOutreachLead(idx) {
  }
  }
 
- function exportGmapsToCsv() {
+ function isPersonalEmail(email) {
+ const em = String(email || '').trim().toLowerCase();
+ if (!em || !em.includes('@')) return false;
+ const local = em.split('@')[0];
+ const rolePrefixes = ['info', 'contact', 'support', 'admin', 'sales', 'hello', 'office', 'help', 'noreply', 'no-reply', 'billing', 'accounts', 'hr', 'careers', 'team', 'marketing', 'service', 'enquiries', 'inquiry', 'mail', 'webmaster'];
+ return !rolePrefixes.includes(local);
+ }
+
+ function exportPersonalEmailsOnly(source) {
+ let rows = [];
+ if (source === 'gmaps') {
+ rows = (currentGmapsLeads || []).filter(l => isPersonalEmail(l.email)).map(l => ({
+ name: l.contact_name || l.name || '',
+ company: l.name || '',
+ email: l.email.trim(),
+ phone: l.phone || '',
+ website: l.website || ''
+ }));
+ } else if (source === 'salesnav') {
+ rows = (currentSalesNavLeads || []).filter(l => isPersonalEmail(l.email)).map(l => ({
+ name: l.name || '',
+ company: l.company || '',
+ email: l.email.trim(),
+ phone: l.phone || '',
+ website: l.website || ''
+ }));
+ } else if (source === 'verifier') {
+ rows = (lastBulkVerifiedResults || []).filter(r => isPersonalEmail(r.email) && (!r.status || !r.status.includes('Undeliverable'))).map(r => ({
+ name: '',
+ company: '',
+ email: r.email.trim(),
+ phone: '',
+ website: r.status || ''
+ }));
+ }
+ if (rows.length === 0) {
+ showToast("No personal/named emails found in this batch (only generic/role or empty emails).", "info");
+ return;
+ }
+ const seen = new Set();
+ const unique = rows.filter(r => {
+ const k = r.email.toLowerCase();
+ if (seen.has(k)) return false;
+ seen.add(k);
+ return true;
+ });
+ const csvLines = ["Name,Company,Personal Email,Phone,Notes/Website"];
+ unique.forEach(r => {
+ csvLines.push([r.name, r.company, r.email, r.phone, r.website].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+ });
+ const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+ const a = document.createElement("a");
+ a.href = URL.createObjectURL(blob);
+ a.download = `Leadzio_Personal_Emails_${source}_${new Date().toISOString().slice(0, 10)}.csv`;
+ a.click();
+ showToast(`✓ Downloaded ${unique.length} personal emails!`, "success");
+ }
+
+ function exportBulkVerifyCsv(mode = 'all') {
+ const list = lastBulkVerifiedResults || [];
+ if (list.length === 0) { showToast("Run bulk verification first.", "info"); return; }
+ let filtered = list;
+ if (mode === 'verified') {
+ filtered = list.filter(r => r.status && (r.status.includes('Deliverable') || r.status.includes('Catch-All')));
+ } else if (mode === 'unverified') {
+ filtered = list.filter(r => !r.status || r.status.includes('Undeliverable') || r.status.includes('Invalid') || r.status.includes('Risky') || r.status.includes('Error'));
+ }
+ if (filtered.length === 0) { showToast(`No ${mode} emails found in this batch.`, "info"); return; }
+ const headers = ["Email", "Status", "Score", "MX Found", "SPF Found", "DMARC Found", "Catch-All", "Details"];
+ const rows = filtered.map(r => [
+ r.email || "", r.status || "", r.score ?? 0, r.mx_found ? "Yes" : "No", r.spf_found ? "Yes" : "No", r.dmarc_found ? "Yes" : "No", r.is_catch_all ? "Yes" : "No", r.details || ""
+ ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+ const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+ const a = document.createElement("a");
+ a.href = URL.createObjectURL(blob);
+ a.download = `Leadzio_Verifier_${mode}_${new Date().toISOString().slice(0, 10)}.csv`;
+ a.click();
+ showToast(`✓ Downloaded ${filtered.length} ${mode} emails!`, "success");
+ }
+
+ function exportGmapsToCsv(mode = 'all') {
  if (!currentGmapsLeads || currentGmapsLeads.length === 0) {
  alert("No leads to export!");
  return;
  }
+ let list = currentGmapsLeads;
+ if (mode === 'verified') {
+ list = currentGmapsLeads.filter(l => l.email && l.email.includes('@') && (!l.verification_status || !l.verification_status.includes('Undeliverable')));
+ if (list.length === 0) { showToast("No leads with verified email found in this batch.", "info"); return; }
+ }
  const headers = ["Business Name", "Specialty", "Category", "Decision Maker", "Job Title", "Rating", "Reviews", "Phone", "Physical Address", "Website", "Domain", "Verified Email", "Deliverability", "Score"];
- const rows = currentGmapsLeads.map(l => [
+ const rows = list.map(l => [
  `"${(l.name || '').replace(/"/g, '""')}"`,
  `"${(l.sub_specialty || l.category || '').replace(/"/g, '""')}"`,
  `"${(l.category || '').replace(/"/g, '""')}"`,
@@ -6539,6 +6841,8 @@ function openSalesNavOutreachLead(idx) {
  statusMsg.innerHTML = `<span class="text-cyan-400 font-semibold"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Dispatching emails with inbox rotation and ${delay}s safety delay...</span>`;
 
  const trackOpens = document.getElementById('checkTrackOpens') ? document.getElementById('checkTrackOpens').checked : true;
+ const campName = (document.getElementById('outreachCampaignName')?.value || '').trim() || `Campaign ${new Date().toISOString().slice(0, 10)}`;
+ const campId = campName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || ('camp_' + Date.now());
 
  try {
  const res = await fetch('/api/outreach/bulk-send', {
@@ -6551,7 +6855,9 @@ function openSalesNavOutreachLead(idx) {
  account_id: accountId,
  delay_seconds: delay,
  track_opens: trackOpens,
- track_clicks: trackOpens
+ track_clicks: trackOpens,
+ campaign_id: campId,
+ campaign_name: campName
  })
  });
  const d = await res.json();
@@ -6788,8 +7094,17 @@ function openSalesNavOutreachLead(idx) {
 
  async function loadOutreachLogs() {
  try {
- const res = await fetch('/api/outreach/logs');
+ const campSel = document.getElementById('outreachCampaignFilter');
+ const selectedCamp = campSel ? campSel.value : 'all';
+ const res = await fetch(`/api/outreach/logs?campaign_id=${encodeURIComponent(selectedCamp)}`, {
+ headers: getActiveAuthHeaders()
+ });
  const d = await res.json();
+ if (campSel && Array.isArray(d.campaigns)) {
+ const prev = selectedCamp;
+ campSel.innerHTML = `<option value="all">All Campaigns</option>` + d.campaigns.map(c => `<option value="${c.id}">${c.name} (${c.count})</option>`).join('');
+ if ([...campSel.options].some(o => o.value === prev)) campSel.value = prev;
+ }
  const tbody = document.getElementById('outreachLogsTableBody');
  const logs = (d.success && Array.isArray(d.logs)) ? d.logs : [];
  lastOutreachLogs = logs;
@@ -6911,20 +7226,52 @@ function openSalesNavOutreachLead(idx) {
  const PLAN_DETAILS = {
  'starter_500': {
  name: 'Starter Plan (500 Credits)',
- price: 'BDT 500',
- desc: '500 Verified B2B Leads + Email Verifier Cold Outreach Unlocked'
+ price: '$5 (BDT 500)',
+ price_usd: 5,
+ price_bdt: 500,
+ desc: '500 Verified B2B Leads + All Pro Tools Unlocked'
  },
  'growth_2000': {
  name: 'Growth Pro (2,000 Credits)',
- price: 'BDT 1,800',
+ price: '$18 (BDT 1,800)',
+ price_usd: 18,
+ price_bdt: 1800,
  desc: '2,000 Verified B2B Leads + Unlimited Verifier + 1,000 AI Outreach'
  },
  'agency_5000': {
  name: 'Agency Pro (5,000 Credits)',
- price: 'BDT 4,000',
- desc: '5,000 Verified B2B Leads + 10 + '
+ price: '$40 (BDT 4,000)',
+ price_usd: 40,
+ price_bdt: 4000,
+ desc: '5,000 Verified B2B Leads + 10-Domain Rotation + VIP Support'
  }
  };
+
+ let activePricingCurrency = 'USD';
+ function setPricingCurrency(curr) {
+ activePricingCurrency = curr === 'BDT' ? 'BDT' : 'USD';
+ const uBtn = document.getElementById('currUsdBtn');
+ const bBtn = document.getElementById('currBdtBtn');
+ if (uBtn && bBtn) {
+ if (activePricingCurrency === 'USD') {
+ uBtn.className = 'px-3 py-1 rounded-lg text-xs font-extrabold bg-emerald-500 text-black transition cursor-pointer';
+ bBtn.className = 'px-3 py-1 rounded-lg text-xs font-extrabold text-gray-400 hover:text-white transition cursor-pointer';
+ } else {
+ bBtn.className = 'px-3 py-1 rounded-lg text-xs font-extrabold bg-emerald-500 text-black transition cursor-pointer';
+ uBtn.className = 'px-3 py-1 rounded-lg text-xs font-extrabold text-gray-400 hover:text-white transition cursor-pointer';
+ }
+ }
+ [['starter_500', '$5', 'BDT 500', '$0.01/lead • ৳500 via bKash/Nagad', '৳1.00/lead • $5 USD'],
+ ['growth_2000', '$18', 'BDT 1,800', '10% Off • ৳1,800 via bKash/Nagad', '৳0.90/lead • $18 USD'],
+ ['agency_5000', '$40', 'BDT 4,000', '20% Off • ৳4,000 via bKash/Nagad', '৳0.80/lead • $40 USD']].forEach(([pid, usd, bdt, subUsd, subBdt]) => {
+ const pEl = document.getElementById('pkgPrice_' + pid);
+ const cEl = document.getElementById('pkgCurr_' + pid);
+ const sEl = document.getElementById('pkgSub_' + pid);
+ if (pEl) pEl.innerText = activePricingCurrency === 'USD' ? usd : bdt;
+ if (cEl) cEl.innerText = activePricingCurrency;
+ if (sEl) sEl.innerText = activePricingCurrency === 'USD' ? subUsd : subBdt;
+ });
+ }
 
  let selectedPackageId = 'growth_2000';
  let selectedGateway = 'bkash';
@@ -7576,12 +7923,203 @@ function openSalesNavOutreachLead(idx) {
  }
  }
 
+ let cachedEnterpriseData = null;
+
+ function switchAdminSubTab(tabKey) {
+   document.querySelectorAll('.adm-subtab').forEach(el => el.classList.add('hidden'));
+   document.querySelectorAll('.adm-nav-btn').forEach(btn => {
+     btn.classList.remove('bg-emerald-500/15', 'text-emerald-300', 'font-bold');
+     btn.classList.add('text-gray-300', 'font-semibold');
+   });
+   const target = document.getElementById('admTab_' + tabKey);
+   const navBtn = document.getElementById('admNav_' + tabKey);
+   if (target) target.classList.remove('hidden');
+   if (navBtn) {
+     navBtn.classList.add('bg-emerald-500/15', 'text-emerald-300', 'font-bold');
+     navBtn.classList.remove('text-gray-300', 'font-semibold');
+   }
+   if (tabKey === 'customers') renderEnterpriseCustomerList();
+ }
+
+ async function loadAdminEnterpriseOverview() {
+   if (activeClientId !== 'admin') return;
+   try {
+     const res = await fetch('/api/admin/enterprise/overview', { headers: getActiveAuthHeaders() });
+     const d = await res.json();
+     if (!d.success) return;
+     cachedEnterpriseData = d;
+     const ov = d.overview;
+     const ent = d.enterprise || {};
+     const rev = ov.revenue;
+     const cust = ov.customers;
+     const cr = ov.credits;
+     const prod = ov.product;
+     const mkt = ov.marketing;
+
+     const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+     setTxt('entRevTotal', `৳${Number(rev.total || 0).toLocaleString()}`);
+     setTxt('entRevSub', `Net Profit: ৳${Number(rev.net_profit || 0).toLocaleString()} • AOV: ৳${rev.aov}`);
+     setTxt('entCustTotal', `${cust.total} (${cust.paid} Paid)`);
+     setTxt('entCustSub', `Active: ${cust.active} • Returning: ${cust.returning}`);
+     setTxt('entCredTotal', `${Number(cr.used || 0).toLocaleString()} / ${Number(cr.sold || 0).toLocaleString()}`);
+     setTxt('entCredSub', `Zero Cr: ${cr.zero_credit_users} • Repurchase: ${cr.repurchase_rate}%`);
+     setTxt('entMktTotal', `${mkt.roas}x ROAS`);
+     setTxt('entMktSub', `Spend: ৳${Number(mkt.total_ad_spend || 0).toLocaleString()} • CAC: ৳${mkt.cac}`);
+
+     const revDet = document.getElementById('entRevDetails');
+     if (revDet) {
+       revDet.innerHTML = `
+         <div>Today: <b class="text-white">৳${rev.today}</b></div><div>Monthly: <b class="text-white">৳${rev.monthly}</b></div>
+         <div>First-Time: <b class="text-emerald-400">৳${rev.first_time}</b></div><div>Repeat: <b class="text-cyan-400">৳${rev.repeat}</b></div>
+         <div>Refunds: <b class="text-red-400">৳${rev.refunds}</b></div><div>ARPU: <b class="text-white">৳${rev.arpu}</b></div>
+         <div>Growth: <b class="text-amber-300">${rev.growth_pct}%</b></div><div>Orders: <b class="text-white">${rev.total_orders}</b></div>`;
+     }
+     const prodDet = document.getElementById('entProdDetails');
+     if (prodDet) {
+       prodDet.innerHTML = `
+         <div>G-Maps Searches: <b class="text-white">${prod.gmaps_searches}</b></div><div>Sales Nav: <b class="text-white">${prod.sales_nav_usage}</b></div>
+         <div>Email Verifier: <b class="text-white">${prod.email_verifications}</b></div><div>AI Copy Gen: <b class="text-white">${prod.ai_emails}</b></div>
+         <div>Outreach Sent: <b class="text-cyan-400">${prod.outreach_sent}</b></div><div>Campaigns: <b class="text-white">${prod.outreach_campaigns}</b></div>
+         <div>Audit Reports: <b class="text-emerald-400">${prod.audit_reports}</b></div><div>Failed Ops: <b class="text-red-400">${prod.failed_ops}</b></div>`;
+     }
+
+     const fBox = document.getElementById('entFunnelBox');
+     if (fBox && Array.isArray(mkt.funnel)) {
+       fBox.innerHTML = mkt.funnel.map(f => `<div class="bg-gray-900 border border-gray-800 rounded-xl p-3"><div class="text-lg font-black text-emerald-400">${f.count}</div><div class="text-[11px] text-gray-400 mt-0.5">${f.stage}</div></div>`).join('');
+     }
+
+     const cList = document.getElementById('entCampaignsList');
+     if (cList) {
+       const camps = ent.campaigns || [];
+       cList.innerHTML = camps.length ? camps.map(c => `<div class="flex items-center justify-between bg-gray-900/70 border border-gray-800 rounded-xl p-3"><div><b class="text-white">${c.name}</b> <span class="text-cyan-400">(${c.platform || 'Ads'})</span> • <span class="font-mono text-[11px] text-gray-400">?utm_campaign=${c.utm_campaign || c.name}</span><div class="text-[11px] text-gray-400">Budget: ৳${c.budget || 0} • Spend: ৳${c.actual_spend || 0} • Clicks: ${c.clicks || 0}</div></div><button type="button" onclick="deleteEnterpriseItem('campaigns','${c.id}')" class="text-red-400 hover:text-red-300 text-xs font-bold cursor-pointer">Delete</button></div>`).join('') : '<div class="text-gray-500 italic">No tracked campaigns yet. Add one above to generate UTM tracking.</div>';
+     }
+
+     const sList = document.getElementById('entSalesList');
+     if (sList) {
+       const reps = ent.sales_team || [];
+       sList.innerHTML = reps.length ? reps.map(r => `<div class="flex items-center justify-between bg-gray-900/70 border border-gray-800 rounded-xl p-3"><div><b class="text-white">${r.name}</b> • Target: <span class="text-emerald-400">৳${r.target || 0}</span> • Commission: <span class="text-amber-300">${r.commission_pct || 10}%</span></div><button type="button" onclick="deleteEnterpriseItem('sales_team','${r.id}')" class="text-red-400 hover:text-red-300 text-xs font-bold cursor-pointer">Remove</button></div>`).join('') : '<div class="text-gray-500 italic">No sales reps added yet.</div>';
+     }
+
+     const fSum = document.getElementById('entFinanceSummary');
+     if (fSum) {
+       fSum.innerHTML = `<div class="bg-gray-900 p-3 rounded-xl border border-gray-800"><span class="text-gray-400 block">Net Revenue</span><b class="text-base text-emerald-400">৳${rev.net_revenue}</b></div><div class="bg-gray-900 p-3 rounded-xl border border-gray-800"><span class="text-gray-400 block">Total Expenses</span><b class="text-base text-red-400">৳${rev.total_expenses}</b></div><div class="bg-gray-900 p-3 rounded-xl border border-gray-800"><span class="text-gray-400 block">Operating Profit</span><b class="text-base text-cyan-400">৳${rev.net_profit}</b></div>`;
+     }
+     const eList = document.getElementById('entExpensesList');
+     if (eList) {
+       const exps = ent.expenses || [];
+       eList.innerHTML = exps.length ? exps.map(e => `<div class="flex items-center justify-between bg-gray-900/70 border border-gray-800 rounded-xl p-3"><div><b class="text-white">${e.title}</b> <span class="text-gray-400">(${e.category || 'General'})</span> — <b class="text-amber-300">৳${e.amount || 0}</b></div><button type="button" onclick="deleteEnterpriseItem('expenses','${e.id}')" class="text-red-400 text-xs font-bold cursor-pointer">Delete</button></div>`).join('') : '<div class="text-gray-500 italic">No expenses logged yet.</div>';
+     }
+
+     const tList = document.getElementById('entTicketsList');
+     if (tList) {
+       const tks = ent.tickets || [];
+       tList.innerHTML = tks.length ? tks.map(t => `<div class="flex items-center justify-between bg-gray-900/70 border border-gray-800 rounded-xl p-3"><div><b class="text-white">${t.title}</b> • <span class="text-cyan-400">${t.email || ''}</span> <span class="text-[10px] text-gray-500">${t.created_at || ''}</span></div><button type="button" onclick="deleteEnterpriseItem('tickets','${t.id}')" class="text-emerald-400 text-xs font-bold cursor-pointer">Resolve</button></div>`).join('') : '<div class="text-gray-500 italic">No open support tickets.</div>';
+     }
+
+     const rList = document.getElementById('entRecommendationsList');
+     if (rList) {
+       rList.innerHTML = (d.recommendations || []).map(r => `<div class="bg-gray-900/80 border border-emerald-500/30 rounded-xl p-3.5"><div class="text-[10px] font-mono uppercase text-emerald-400 font-bold">${r.type}</div><div class="text-gray-200 mt-1">${r.text}</div></div>`).join('');
+     }
+
+     const aList = document.getElementById('entAuditLogsList');
+     if (aList) {
+       const logs = ent.admin_audit_logs || [];
+       aList.innerHTML = logs.length ? logs.map(l => `<div class="bg-gray-900/70 border border-gray-800 rounded-lg p-2.5 flex justify-between"><span><b class="text-cyan-400">${l.action}</b> — ${l.target} (${l.details})</span><span class="text-gray-500 font-mono">${l.timestamp}</span></div>`).join('') : '<div class="text-gray-500 italic">No admin audit actions recorded yet.</div>';
+     }
+     renderEnterpriseCustomerList();
+   } catch (e) {
+     console.error("Enterprise load error:", e);
+   }
+ }
+
+ function renderEnterpriseCustomerList() {
+   const tbody = document.getElementById('entCustomerTableBody');
+   if (!tbody) return;
+   const seg = (document.getElementById('entCustSegmentFilter')?.value || 'all');
+   let list = Array.isArray(allClientsList) ? [...allClientsList] : [];
+   if (seg === 'paid') list = list.filter(c => c.is_paid);
+   else if (seg === 'free') list = list.filter(c => !c.is_paid);
+   else if (seg === 'zero_credits') list = list.filter(c => Number(c.credits || 0) <= 0);
+   else if (seg === 'low_credits') list = list.filter(c => Number(c.credits || 0) > 0 && Number(c.credits || 0) <= 15);
+   else if (seg === 'suspended') list = list.filter(c => c.status === 'suspended');
+
+   tbody.innerHTML = list.length ? list.map(c => `
+     <tr class="hover:bg-gray-900/50">
+       <td class="p-2.5"><div class="font-bold text-white">${c.name || c.company || 'User'}</div><div class="text-[11px] text-gray-400 font-mono">${c.email || ''}</div></td>
+       <td class="p-2.5"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${c.status === 'suspended' ? 'bg-red-500/20 text-red-300' : (c.is_paid ? 'bg-emerald-500/20 text-emerald-300' : 'bg-gray-800 text-gray-300')}">${c.status === 'suspended' ? 'Suspended' : (c.is_paid ? 'Paid' : 'Free')}</span></td>
+       <td class="p-2.5 font-mono font-bold text-cyan-300">${c.credits ?? 0} Cr</td>
+       <td class="p-2.5 text-right space-x-1.5">
+         <button type="button" onclick="openCustomerTimelineModal('${c.id}')" class="px-2 py-1 rounded bg-cyan-500/15 text-cyan-300 font-bold text-[11px] cursor-pointer">Timeline</button>
+         <button type="button" onclick="performEnterpriseCustomerAction('${c.id}', '${c.status === 'suspended' ? 'restore' : 'suspend'}')" class="px-2 py-1 rounded bg-amber-500/15 text-amber-300 font-bold text-[11px] cursor-pointer">${c.status === 'suspended' ? 'Restore' : 'Suspend'}</button>
+       </td>
+     </tr>`).join('') : '<tr><td colspan="4" class="p-4 text-center text-gray-500">No customers match this segment.</td></tr>';
+ }
+
+ async function openCustomerTimelineModal(cid) {
+   try {
+     const res = await fetch(`/api/admin/enterprise/customer/${cid}/timeline`, { headers: getActiveAuthHeaders() });
+     const d = await res.json();
+     if (!d.success) return;
+     const cl = d.customer;
+     document.getElementById('entTimelineTitle').innerText = `${cl.name || 'Customer'} — Activity Timeline`;
+     document.getElementById('entTimelineMeta').innerText = `${cl.email || ''} • Plan: ${cl.plan || 'free_trial'} • Remaining: ${cl.credits || 0} Cr • Total Spent: ৳${d.total_spent || 0}`;
+     const body = document.getElementById('entTimelineBody');
+     body.innerHTML = (d.timeline && d.timeline.length) ? d.timeline.map((ev, i) => `
+       <div class="bg-gray-900 border border-gray-800 rounded-xl p-3 flex justify-between items-start gap-2">
+         <div><div class="font-bold text-white">${i + 1}. ${ev.title}</div><div class="text-gray-400 mt-0.5">${ev.detail}</div></div>
+         <span class="font-mono text-[10px] text-gray-500 shrink-0">${ev.timestamp || ''}</span>
+       </div>`).join('') : '<div class="text-gray-500">No activity recorded yet.</div>';
+     document.getElementById('entCustomerTimelineModal').classList.remove('hidden');
+   } catch (e) { showToast("Timeline load failed: " + e, "error"); }
+ }
+
+ async function performEnterpriseCustomerAction(cid, action) {
+   if (action === 'suspend' && !confirm("Suspend this customer account?")) return;
+   const res = await fetch(`/api/admin/enterprise/customer/${cid}/action`, {
+     method: 'POST', headers: getActiveAuthHeaders(), body: JSON.stringify({ action })
+   });
+   const d = await res.json();
+   showToast(d.message || "Updated", d.success ? "success" : "error");
+   await loadClientsData();
+   await loadAdminEnterpriseOverview();
+ }
+
+ async function addEnterpriseItem(bucket) {
+   let item = {};
+   if (bucket === 'campaigns') {
+     const name = document.getElementById('entCampName').value.trim();
+     if (!name) return showToast("Enter campaign name", "info");
+     item = { name, utm_campaign: name.toLowerCase().replace(/[^a-z0-9]+/g, '_'), platform: document.getElementById('entCampPlatform').value.trim() || 'Facebook', budget: Number(document.getElementById('entCampBudget').value || 0), actual_spend: Number(document.getElementById('entCampSpend').value || 0), clicks: 0, revenue: 0 };
+   } else if (bucket === 'sales_team') {
+     const name = document.getElementById('entRepName').value.trim();
+     if (!name) return showToast("Enter rep name", "info");
+     item = { name, target: Number(document.getElementById('entRepTarget').value || 0), commission_pct: Number(document.getElementById('entRepComm').value || 10) };
+   } else if (bucket === 'expenses') {
+     const title = document.getElementById('entExpTitle').value.trim();
+     if (!title) return showToast("Enter expense title", "info");
+     item = { title, category: document.getElementById('entExpCategory').value.trim() || 'Operations', amount: Number(document.getElementById('entExpAmount').value || 0) };
+   } else if (bucket === 'tickets') {
+     const title = document.getElementById('entTicketTitle').value.trim();
+     if (!title) return showToast("Enter ticket subject", "info");
+     item = { title, email: document.getElementById('entTicketEmail').value.trim() };
+   }
+   await fetch('/api/admin/enterprise/store', { method: 'POST', headers: getActiveAuthHeaders(), body: JSON.stringify({ bucket, op: 'add', item }) });
+   showToast("Saved!", "success");
+   await loadAdminEnterpriseOverview();
+ }
+
+ async function deleteEnterpriseItem(bucket, id) {
+   await fetch('/api/admin/enterprise/store', { method: 'POST', headers: getActiveAuthHeaders(), body: JSON.stringify({ bucket, op: 'delete', id }) });
+   await loadAdminEnterpriseOverview();
+ }
+
  async function loadAdminAllData() {
   await loadUddoktaPaySettings();
  await loadClientsData();
  await loadAdminPayments();
  loadPaySyncStatus();
  if (typeof loadAdminMasterSettings === 'function') loadAdminMasterSettings();
+ if (typeof loadAdminEnterpriseOverview === 'function') loadAdminEnterpriseOverview();
  showToast("Admin dashboard refreshed!", "success");
  }
 
@@ -8548,6 +9086,20 @@ async function openReferralModal() {
   }
   const modal = document.getElementById('referralModal');
   if (modal) modal.classList.remove('hidden');
+
+  if (typeof loadSiteConfig === 'function') {
+    try { await loadSiteConfig(); } catch(e) {}
+  }
+  const cfg = window.liveSiteConfig || {};
+  const invB = cfg.referral_inviter_bonus !== undefined ? cfg.referral_inviter_bonus : 50;
+  const frB = cfg.referral_friend_bonus !== undefined ? cfg.referral_friend_bonus : 50;
+  const commP = cfg.referral_commission_pct !== undefined ? cfg.referral_commission_pct : 20;
+  const elInv = document.getElementById('refInviterBonusText');
+  const elFr = document.getElementById('refFriendBonusText');
+  const elCom = document.getElementById('refCommText');
+  if (elInv) elInv.innerText = `+${invB} Credits`;
+  if (elFr) elFr.innerText = `+${frB} Welcome Bonus Credits`;
+  if (elCom) elCom.innerText = `+${commP}% Lifetime Commission`;
 
   try {
     const res = await fetch('/api/client/referral-stats', {

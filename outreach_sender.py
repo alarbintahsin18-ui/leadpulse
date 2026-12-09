@@ -383,7 +383,7 @@ def format_lead_copy(template_text, lead_info):
         result = result.replace(key, str(val))
     return result
 
-def send_cold_email(to_email, subject, body_html, account_id="auto", lead_info=None, track_opens=False, track_clicks=False, host_url="http://localhost:5055", client_id=None):
+def send_cold_email(to_email, subject, body_html, account_id="auto", lead_info=None, track_opens=False, track_clicks=False, host_url="http://localhost:5055", client_id=None, campaign_id="", campaign_name=""):
     to_email_clean = (to_email or "").strip().lower()
     if not to_email_clean or "@" not in to_email_clean:
         return False, "Recipient email is empty or invalid."
@@ -468,6 +468,9 @@ def send_cold_email(to_email, subject, body_html, account_id="auto", lead_info=N
         log_entry = {
             "id": log_id,
             "tracking_id": tracking_id or "",
+            "campaign_id": (campaign_id or "").strip() or "general",
+            "campaign_name": (campaign_name or "").strip() or "General Outreach",
+            "client_id": client_id or "",
             "timestamp": now_str,
             "sender_account": selected_acc.get("name", from_email),
             "from_email": from_email,
@@ -500,6 +503,9 @@ def send_cold_email(to_email, subject, body_html, account_id="auto", lead_info=N
         err_msg = str(e)
         log_entry = {
             "id": str(uuid.uuid4())[:8],
+            "campaign_id": (campaign_id or "").strip() or "general",
+            "campaign_name": (campaign_name or "").strip() or "General Outreach",
+            "client_id": client_id or "",
             "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "sender_account": selected_acc.get("name", from_email),
             "from_email": from_email,
@@ -511,7 +517,7 @@ def send_cold_email(to_email, subject, body_html, account_id="auto", lead_info=N
         save_log_entry(log_entry)
         return False, f"Failed: {err_msg}"
 
-def send_bulk_cold_emails(leads, subject, body_html, account_id="auto", delay_seconds=2, track_opens=False, track_clicks=False, host_url="http://localhost:5055", client_id=None):
+def send_bulk_cold_emails(leads, subject, body_html, account_id="auto", delay_seconds=2, track_opens=False, track_clicks=False, host_url="http://localhost:5055", client_id=None, campaign_id="", campaign_name=""):
     """
     Sends bulk cold emails to a list of leads rotating across configured inboxes.
     Includes delay to protect sender reputation.
@@ -546,7 +552,9 @@ def send_bulk_cold_emails(leads, subject, body_html, account_id="auto", delay_se
             track_opens=track_opens,
             track_clicks=track_clicks,
             host_url=host_url,
-            client_id=client_id
+            client_id=client_id,
+            campaign_id=campaign_id,
+            campaign_name=campaign_name
         )
         if ok:
             results["delivered"] += 1
