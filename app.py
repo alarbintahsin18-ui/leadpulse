@@ -1871,11 +1871,12 @@ def admin_enterprise_overview():
     if cid not in ("admin", "superadmin", ""):
         return jsonify({"success": False, "message": "Unauthorized"}), 403
     import admin_enterprise
+    import cloud_store
     clients_data = client_manager.load_clients_data(force_refresh=True)
     payments = payment_manager.load_payments()
     outreach_logs = load_logs()
     saved_cnt = len(storage_mgr.load_history() or []) if hasattr(storage_mgr, "load_history") else 0
-    audits = cloud_store.read_json("leadzio_audits", AUDIT_FILE, default={}, force_refresh=True) or {}
+    audits = _load_audits() if "_load_audits" in globals() else {}
     overview = admin_enterprise.compute_business_overview(
         clients_data, payments, outreach_logs,
         saved_leads_count=saved_cnt,
